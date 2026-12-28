@@ -4,14 +4,14 @@
 // one of them (the leader) writes to the room and answers players.
 import * as G from './game.js';
 
-const APP = 'com.grimoire30/', PUB = APP + 'pub', VAULT = APP + 'vault', ASK = APP + 'ask', ANSWER = APP + 'answer', BADGE = APP + 'badge';
+const APP = 'com.grimoire30/', PUB = APP + 'pub', VAULT = APP + 'vault', ASK = APP + 'ask', ANSWER = APP + 'answer', BADGE = APP + 'badge', OWN = APP + 'own', KEPT = APP + 'kept';
 const OLD = 'com.add2e.grimoire/', OLD_STATE = OLD + 'state', OLD_VAULT = OLD + 'vault2', OLD_PUB = OLD + 'pub2', OLD_BADGE = OLD + 'badge';
 const LIMIT = 16000;
 const q = new URLSearchParams(location.search);
 export const BG = q.has('bg'), FULL = q.has('full');
-export const net = { ready: false, panel: false, room: false, gm: true, me: { id: '', name: '' }, party: [], V: null, locked: false, fresh: false, old: null, crowded: false, helper: false, save: { t: 0, err: '', kb: 0 }, storage: true };
+export const net = { ready: false, panel: false, room: false, gm: true, me: { id: '', name: '' }, party: [], V: null, locked: false, owner: null, kept: null, fresh: false, old: null, crowded: false, helper: false, save: { t: 0, err: '', kb: 0 }, storage: true };
 
-let OBR, B, room = 'solo', bus, leader = false, painter = false, pubT = 0, hooks = {};
+let OBR, B, room = 'solo', bus, leader = false, painter = false, pubT = 0, hooks = {}, connection = '';
 const me = Math.random().toString(36).slice(2);
 
 // ---------- this browser ----------
@@ -27,15 +27,56 @@ const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const pipe = async (u, T, k) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new T(k))).arrayBuffer());
 const zip = async o => { const u = new TextEncoder().encode(JSON.stringify(o)); return window.CompressionStream ? { z: 1, u: await pipe(u, CompressionStream, 'gzip') } : { z: 0, u }; };
 const unzip = async (u, z) => JSON.parse(new TextDecoder().decode(z ? await pipe(u, DecompressionStream, 'gzip') : u));
-let memKey = '';
-export function dmKey(make) {
-  let k = ls.get('key_' + room) || ls.get('key') || memKey;
-  if (!k && make) { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; k = [...crypto.getRandomValues(new Uint8Array(20))].map((x, i) => (i && i % 4 === 0 ? '-' : '') + A[x % 32]).join(''); memKey = k; ls.set('key', k); }
-  return k || '';
-}
-const aes = async k => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('grimoire:' + k.toUpperCase().replace(/[^A-Z0-9]/g, ''))), 'AES-GCM', false, ['encrypt', 'decrypt']);
-async function seal(o, t) { const { z, u } = await zip(o), iv = crypto.getRandomValues(new Uint8Array(12)); return { t, z, i: b64(iv), d: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(dmKey(true)), u))) }; }
+const plainKey = k => String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), sha = t => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+const aes = async k => crypto.subtle.importKey('raw', await sha('grimoire:' + plainKey(k)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+async function seal(o, t, k) { const { z, u } = await zip(o), iv = crypto.getRandomValues(new Uint8Array(12)); return { t, z, i: b64(iv), d: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aes(k), u))) }; }
 const unseal = async (v, k) => unzip(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.i) }, await aes(k), unb64(v.d))), v.z);
+
+// ---------- whose game is it ----------
+// Every room has its own DM key. OWN holds it for the owner's Owlbear account, so the owner's other computers open by themselves;
+// any other GM has to type it. This keeps the hidden part off everyone's screen. It is not proof against someone who
+// takes the room's data apart by hand, because Owlbear gives an extension no storage that only one account can read.
+const K = n => (room === 'solo' ? `${n}_solo` : `${n}_${room}_${net.me.id}`);
+let memKey = '', claim = false;
+export const dmKey = () => ls.get(K('key')) || memKey;
+const setKey = k => { memKey = k; ls.set(K('key'), k); };
+const newKey = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(20))].map((x, i) => (i && i % 4 === 0 ? '-' : '') + A[x % 32]).join(''); };
+const print = async k => b64(new Uint8Array(await sha('print:' + plainKey(k)))).slice(0, 10);
+const lockFor = id => `owner ${room} ${id}`;
+const ownerTag = async (k, id, name) => ({ id, n: G.unit({ name }).name, f: await print(k), w: await seal({ k }, 0, lockFor(id)) });
+const keyOf = async o => { if (o?.id !== net.me.id) return ''; try { return (await unseal(o.w, lockFor(o.id))).k; } catch { return ''; } };
+const seeOwner = m => { const o = m[OWN]; net.owner = o ? { id: o.id, name: G.unit({ name: o.n }).name, me: o.id === net.me.id } : null; };
+// Tries every key this person may have. A game from before each room had its own key is opened with the old shared one and claimed.
+async function openWith(v, o) {
+  if (!v) return null;
+  for (const [k, old] of [[await keyOf(o)], [dmKey()], [o ? '' : ls.get('key'), true]]) if (k) try { return { d: await unseal(v, k), k, old: !!old }; } catch { /* next key */ }
+  return null;
+}
+async function openRoom(m) { seeOwner(m); const r = await openWith(m[VAULT], m[OWN]); if (r?.old) claim = true; else if (r) setKey(r.k); return r?.d || null; }
+async function lockOut(m) { net.locked = true; net.fresh = false; const r = m[KEPT] && await openWith(m[KEPT].v, m[KEPT].o); net.kept = r ? { d: r.d, k: r.k } : null; if (m[PUB]) net.V = await readPub(m[PUB]); presence(); }
+function moveOldNames() { for (const n of ['s', 'key', 'copies', 'filed', 'old']) { const v = ls.get(`${n}_${room}`); if (v == null) continue; if (ls.get(K(n)) == null) ls.set(K(n), v); ls.del(`${n}_${room}`); } }
+export async function changeKey() {                  // GMs who were let in before need the new one
+  const k = newKey(); G.S.savedAt = Math.max(Date.now(), G.S.savedAt + 1);
+  await OBR.room.setMetadata({ [OWN]: await ownerTag(k, net.me.id, net.me.name), [VAULT]: await seal(G.S, G.S.savedAt, k) });
+  setKey(k); ls.set(K('s'), G.S); post({ k: 'state', s: JSON.stringify(G.S) });
+}
+export async function handOver(id) { const p = net.party.find(x => x.id === id && x.gm); if (!p) throw new Error('That GM is not in the room any more.'); await OBR.room.setMetadata({ [OWN]: await ownerTag(dmKey(), p.id, p.name) }); net.owner = { id: p.id, name: p.name, me: false }; return p.name; }
+async function takeOver() {                          // a new game in a room whose game is locked; the locked one is set aside
+  const m = await OBR.room.getMetadata(), k = newKey(), up = { [OWN]: await ownerTag(k, net.me.id, net.me.name) };
+  if (m[VAULT] && !m[KEPT]) up[KEPT] = { v: m[VAULT], o: m[OWN] || null };
+  try { await OBR.room.setMetadata(up); } catch { throw new Error('This room has no space to set the other game aside, so nothing was changed. Use another Owlbear room for a new game.'); }
+  setKey(k); claim = false; net.locked = false; net.kept = null; net.owner = { id: net.me.id, name: net.me.name, me: true };
+}
+export async function bringBack() {
+  const { d, k } = net.kept, mine = ls.get(K('s'));
+  await OBR.room.setMetadata({ [OWN]: await ownerTag(k, net.me.id, net.me.name), [KEPT]: null });
+  setKey(k); G.setS(G.tidy(mine && mine.savedAt > d.savedAt ? mine : d)); net.kept = null; net.locked = false; net.owner = { id: net.me.id, name: net.me.name, me: true }; commit();
+}
+
+// With two DMs in the room, one Grimoire answers the players: the owner's, or else the first connection
+let shown = null;
+function presence() { if (!leader || !net.gm || !net.room) return; const v = !net.locked && !net.fresh; if (v === shown) return; shown = v; OBR.player.setMetadata({ [APP + 'dm']: v || undefined }).catch(() => {}); }
+const answers = () => { const rank = (id, c) => (id === net.owner?.id ? '0' : '1') + c, mine = rank(net.me.id, connection); return !net.party.some(p => p.gm && p.dm && rank(p.id, p.conn) < mine); };
 
 // ---------- saving ----------
 let timer, watch, busy = false, again = false;
@@ -44,9 +85,9 @@ export function commit() {
   if (!net.gm || net.locked) return;
   net.fresh = false;
   G.S.savedAt = Math.max(Date.now(), G.S.savedAt + 1);
-  ls.set('s_' + room, G.S);
+  ls.set(K('s'), G.S);
   if (!net.room) return;
-  post({ k: 'state', s: JSON.stringify(G.S) }); paintSoon(); iconBadge();
+  post({ k: 'state', s: JSON.stringify(G.S) }); paintSoon(); iconBadge(); presence();
   if (leader) soon(); else { clearTimeout(watch); const t = G.S.savedAt; watch = setTimeout(() => net.save.t < t && flush(), 4000); }
 }
 const soon = () => { clearTimeout(timer); timer = setTimeout(flush, 300); };
@@ -55,13 +96,17 @@ async function flush() {
   if (busy) { again = true; return; }
   busy = true; const t = G.S.savedAt;
   try {
-    const { z, u } = await zip(G.publicView()), up = { [PUB]: { t, z, d: b64(u) }, [VAULT]: await seal(G.S, t) }, m = await OBR.room.getMetadata();
+    const m = await OBR.room.getMetadata(), own = m[OWN], up = {}; let k = dmKey();
+    if (own?.id === net.me.id) { k = await keyOf(own) || k; setKey(k); }
+    else if (own && (!k || own.f !== await print(k))) { await lockOut(m); post({ k: 'lock' }); busy = false; hooks.draw(); return; } // someone else's game now: never write over it
+    else if (!own && (claim || !m[VAULT] || !k)) { k = newKey(); up[OWN] = await ownerTag(k, net.me.id, net.me.name); }
+    const { z, u } = await zip(G.publicView()); up[PUB] = { t, z, d: b64(u) }; up[VAULT] = await seal(G.S, t, k);
     const others = JSON.stringify({ ...m, [PUB]: 0, [VAULT]: 0 }).length, mine = JSON.stringify(up).length;
     net.save.kb = mine / 1024; net.crowded = others + mine > LIMIT && [OLD_STATE, OLD_VAULT, OLD_PUB].some(k => m[k]);
     if (net.crowded) throw new Error('the old Grimoire’s data fills the room');
     let full = others + mine > 16300; // Owlbear's limit; players come first, the sealed copy waits
     if (!full) try { await OBR.room.setMetadata(up); } catch { full = true; }
-    if (full) await OBR.room.setMetadata({ [PUB]: up[PUB] });
+    if (full) await OBR.room.setMetadata({ [PUB]: up[PUB] }); else if (up[OWN]) { setKey(k); claim = false; seeOwner(up); }
     net.save.err = full ? 'the room’s 16 KB are full, so the copy for other computers is out of date. Download a save file, and remove old items or extensions' : '';
   } catch (e) { net.save.err = e?.message || String(e); }
   net.save.t = t; busy = false; post({ k: 'saved', v: net.save, crowded: net.crowded }); hooks.status?.();
@@ -73,7 +118,7 @@ addEventListener('pagehide', () => { if (timer && leader) flush(); });
 // Removes the old extension's data from the room. A copy stays in this browser.
 export async function freeSpace() {
   const m = await OBR.room.getMetadata(), keys = [OLD_STATE, OLD_VAULT, OLD_PUB].filter(k => m[k]);
-  if (m[OLD_STATE]) ls.set('old_' + room, m[OLD_STATE]);
+  if (m[OLD_STATE]) ls.set(K('old'), m[OLD_STATE]);
   await OBR.room.setMetadata(Object.fromEntries(keys.map(k => [k, undefined])));
   const n = await OBR.room.getMetadata(), left = keys.filter(k => n[k]); if (left.length) await OBR.room.setMetadata(Object.fromEntries(left.map(k => [k, null])));
   net.crowded = false; await flush();
@@ -84,16 +129,16 @@ export function download() {
   const a = document.createElement('a'), d = new Date(), p = n => String(n).padStart(2, '0');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(G.S)], { type: 'application/json' }));
   a.download = `grimoire-save-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
-  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); ls.set('filed_' + room, Date.now());
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); ls.set(K('filed'), Date.now());
 }
-export const lastFile = () => ls.get('filed_' + room);
-export function replaceWith(d) { const s = G.readSave(d); keep(true); G.setS({ ...s, savedAt: G.S.savedAt }); net.locked = false; commit(); return s; }
+export const lastFile = () => ls.get(K('filed'));
+export async function replaceWith(d) { const s = G.readSave(d); if (net.locked) await takeOver(); keep(true); G.setS({ ...s, savedAt: G.S.savedAt }); net.locked = false; commit(); return s; }
 export function keep(force) {                        // up to 5 copies: one per session, and one before anything is replaced
   if (!G.S.units.length && !G.S.ship) return;
-  const l = ls.get('copies_' + room) || []; if (!force && l[0] && Date.now() - l[0].t < 4 * 3600e3) return;
-  l.unshift({ t: Date.now(), s: JSON.parse(JSON.stringify(G.S)) }); ls.set('copies_' + room, l.slice(0, 5));
+  const l = ls.get(K('copies')) || []; if (!force && l[0] && Date.now() - l[0].t < 4 * 3600e3) return;
+  l.unshift({ t: Date.now(), s: JSON.parse(JSON.stringify(G.S)) }); ls.set(K('copies'), l.slice(0, 5));
 }
-export const copies = () => (ls.get('copies_' + room) || []).map(c => ({ t: c.t, n: c.s.units.length, s: c.s }));
+export const copies = () => (ls.get(K('copies')) || []).map(c => ({ t: c.t, n: c.s.units.length, s: c.s }));
 
 // ---------- the old Grimoire in this room ----------
 async function findOld(m) {
@@ -105,13 +150,13 @@ export async function importRoom(key) {
   if (!net.old) throw new Error('No data from the old Grimoire was found in this room.');
   let d = net.old.data;
   if (!d) { try { d = await unseal(net.old.vault, key || ''); } catch { throw new Error('That key does not open the old Grimoire’s data.'); } }
-  ls.set('old_' + room, d); return replaceWith(d);
+  ls.set(K('old'), d); return replaceWith(d);
 }
 export async function unlock(key) {
-  const m = await OBR.room.getMetadata(), d = await unseal(m[VAULT], key); memKey = key.trim().toUpperCase(); ls.set('key_' + room, memKey);
-  G.setS(G.tidy(d)); net.locked = false; ls.set('s_' + room, G.S); post({ k: 'state', s: JSON.stringify(G.S) }); paintSoon();
+  const m = await OBR.room.getMetadata(), d = await unseal(m[VAULT], key); setKey(key.trim().toUpperCase()); seeOwner(m);
+  G.setS(G.tidy(d)); net.locked = false; ls.set(K('s'), G.S); post({ k: 'state', s: JSON.stringify(G.S) }); paintSoon();
 }
-export function startOver() { net.locked = false; memKey = ''; ls.del('key_' + room); ls.del('key'); dmKey(true); const V = net.V; G.setS(G.tidy({ ...G.blank(), units: (V?.units || []).filter(u => u.side === 'us'), ship: V?.ship, pot: V?.pot })); G.S.savedAt = Date.now(); commit(); }
+export async function startOver() { const V = net.V; await takeOver(); G.setS(G.tidy({ ...G.blank(), units: (V?.units || []).filter(u => u.side === 'us'), ship: V?.ship, pot: V?.pot })); commit(); }
 
 // ---------- players ask, the DM's copy answers ----------
 const waiting = {};
@@ -126,12 +171,13 @@ async function onAsk(ev) {
   const m = ev.data; if (!net.gm || !leader || net.locked || !m || typeof m !== 'object') return;
   const who = () => net.party.find(p => p.conn === ev.connectionId); if (!who()) await loadParty();
   const u = G.U(m.id); let out;
+  if (!answers()) return;
   if (!who() || !u || u.owner !== who().id) out = { ok: false, why: 'That character isn’t linked to you. Ask the DM.' };
   else { hooks.before?.(); try { out = G.playerAct(u, m.op, m.a); } catch (e) { console.warn(e); out = { ok: false, why: 'Something went wrong on the DM’s side.' }; } if (out.ok) { commit(); hooks.draw(); } }
   OBR.broadcast.sendMessage(ANSWER, { r: m.r, ...out }).catch(() => {});
 }
 async function loadParty() { try { setParty(await OBR.party.getPlayers()); } catch { /* offline */ } }
-const setParty = l => { net.party = l.map(p => ({ id: p.id, conn: p.connectionId, name: G.unit({ name: p.name }).name, gm: p.role === 'GM' })); };
+const setParty = l => { net.party = l.map(p => ({ id: p.id, conn: p.connectionId, name: G.unit({ name: p.name }).name, gm: p.role === 'GM', dm: !!p.metadata?.[APP + 'dm'] })); };
 
 // ---------- map tokens ----------
 export async function showToken(x) { if (net.room && x.token) try { await OBR.scene.items.updateItems([x.token], l => { for (const i of l) i.visible = !x.hidden; }); } catch { /* no scene */ } }
@@ -201,14 +247,14 @@ function draw(t, b, x, y, w, h, sig) {
 
 // ---------- start ----------
 async function boot(m) {
-  const mine = ls.get('s_' + room), v = m[VAULT]; await findOld(m);
+  const mine = ls.get(K('s')), v = m[VAULT]; await findOld(m);
   if (v) {
-    let d = null; const k = dmKey(false); if (k) try { d = await unseal(v, k); } catch { /* other key */ }
+    const d = await openRoom(m);
     if (d && v.t >= (mine?.savedAt || 0)) G.setS(G.tidy(d));
-    else if (mine && (d || mine.savedAt >= v.t)) G.setS(G.tidy(mine));
-    else { net.locked = true; if (m[PUB]) net.V = await readPub(m[PUB]); return; }
+    else if (mine && (d || (!m[OWN] && mine.savedAt >= v.t))) G.setS(G.tidy(mine));
+    else { await lockOut(m); return; }
   } else if (mine) G.setS(G.tidy(mine)); else { net.fresh = true; return; }
-  keep(); if (!v || G.S.savedAt > v.t) net.save.t = 0;
+  keep(); net.save.t = v && m[OWN] && G.S.savedAt <= v.t ? G.S.savedAt : 0;
 }
 async function readPub(p) { const d = await unzip(unb64(p.d), p.z); return { ...G.tidy(d), act: d.act, on: d.on }; }
 export async function start(h) {
@@ -218,13 +264,14 @@ export async function start(h) {
   OBR = B.default; if (!OBR.isAvailable) return solo();
   OBR.onReady(async () => {
     room = G.S && String(OBR.room.id).replace(/[^\w-]/g, ''); net.room = true; net.me.id = OBR.player.id;
-    const [role, name, conn] = await Promise.all([OBR.player.getRole(), OBR.player.getName(), OBR.player.getConnectionId()]); net.gm = role === 'GM'; net.me.name = name;
+    const [role, name, conn] = await Promise.all([OBR.player.getRole(), OBR.player.getName(), OBR.player.getConnectionId()]); net.gm = role === 'GM'; net.me.name = name; connection = conn; if (net.gm) moveOldNames();
     const base = `grim30_${room}_${net.me.id}`;
     if (window.BroadcastChannel) {
       bus = new BroadcastChannel(base);
       bus.onmessage = e => {
         const d = e.data; if (d.from === me) return;
-        if (d.k === 'state' && net.gm) { const s = JSON.parse(d.s); if (s.savedAt <= G.S.savedAt) return; h.before?.(); G.setS(s); net.locked = net.fresh = false; h.draw(); paintSoon(); iconBadge(); if (leader) soon(); }
+        if (d.k === 'state' && net.gm) { const s = JSON.parse(d.s); if (s.savedAt <= G.S.savedAt) return; h.before?.(); G.setS(s); net.locked = net.fresh = false; presence(); h.draw(); paintSoon(); iconBadge(); if (leader) soon(); }
+        if (d.k === 'lock' && !net.locked) OBR.room.getMetadata().then(lockOut).then(h.draw);
         if (d.k === 'hello') { if (BG) post({ k: 'bg' }); if (net.gm && !net.locked && !net.fresh && net.ready) post({ k: 'state', s: JSON.stringify(G.S) }); if (leader) post({ k: 'saved', v: net.save, crowded: net.crowded }); }
         if (d.k === 'bg') net.helper = true;
         if (d.k === 'saved') { net.save = d.v; net.crowded = d.crowded; h.status?.(); }
@@ -238,7 +285,13 @@ export async function start(h) {
     OBR.broadcast.onMessage(ANSWER, e => { const d = e.data; if (d && waiting[d.r]) { waiting[d.r](d); delete waiting[d.r]; } });
     OBR.room.onMetadataChange(async m => {
       try {
-        if (net.gm) { const v = m[VAULT]; if (!v || net.locked || v.t <= G.S.savedAt) return; const d = await unseal(v, dmKey(false)); if (v.t <= G.S.savedAt) return; h.before?.(); G.setS(G.tidy(d)); ls.set('s_' + room, G.S); }
+        if (net.gm) {
+          const v = m[VAULT], o = m[OWN]; if (!v) return; seeOwner(m);
+          if (!net.locked && o && o.id !== net.me.id && o.f !== await print(dmKey())) { await lockOut(m); h.draw(); return; }
+          if (!net.locked && v.t <= G.S.savedAt) return;
+          const d = await openRoom(m); if (!d) { if (net.locked || net.fresh) { await lockOut(m); h.draw(); } return; } if (!net.locked && v.t <= G.S.savedAt) return;
+          if (!net.locked && !net.fresh) h.before?.(); G.setS(G.tidy(d)); net.locked = net.fresh = false; ls.set(K('s'), G.S); presence();
+        }
         else { const p = m[PUB]; if (!p || p.t <= pubT) return; pubT = p.t; const V = await readPub(p); if (p.t < pubT) return; const was = net.V?.act, u = V.units.find(x => x.id === V.act); net.V = V; if (painter && u && was !== V.act && u.owner === net.me.id) OBR.notification.show(`Your turn, ${u.name}!`, 'INFO'); }
         h.draw(); paintSoon();
       } catch (e) { console.warn('Room update:', e); }
@@ -251,7 +304,7 @@ export async function start(h) {
       for (const x of [...G.S.units, ...G.S.foes]) { const i = x.token && items.find(t => t.id === x.token); if (i && !!x.hidden === i.visible) { x.hidden = !i.visible; ch = true; } }
       if (ch) { commit(); h.draw(); }
     });
-    const lead = () => { leader = true; iconBadge(); if (net.gm && net.save.t < G.S.savedAt) soon(); }, brush = () => { painter = true; if (net.gm) menu(); paintSoon(); };
+    const lead = () => { leader = true; iconBadge(); presence(); if (net.gm && net.save.t < G.S.savedAt) soon(); }, brush = () => { painter = true; if (net.gm) menu(); paintSoon(); };
     if (navigator.locks && bus) { const hold = f => () => { f(); return new Promise(() => {}); }; navigator.locks.request(base + '_lead', hold(lead)).catch(lead); navigator.locks.request(base + '_' + conn, hold(brush)).catch(brush); } else { lead(); brush(); }
     net.ready = true; post({ k: 'hello' }); if (BG) post({ k: 'bg' });
     if (!BG && !FULL) { net.panel = true; const z = ls.get('size') || [760, 780]; await setSize(...z); }

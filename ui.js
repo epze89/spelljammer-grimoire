@@ -1,7 +1,7 @@
 // The screens. Every screen is drawn from the state; every button runs one action from A, every field one path.
 import * as R from './rules.js';
 import * as G from './game.js';
-import { net, BG, ls, commit, freeSpace, download, lastFile, replaceWith, copies, importRoom, unlock, startOver, ask, showToken, pickToken, lookAt, toggleFull, isFull, setSize, health, dmKey, start } from './net.js';
+import { net, BG, ls, commit, freeSpace, download, lastFile, replaceWith, copies, importRoom, unlock, startOver, bringBack, changeKey, handOver, ask, showToken, pickToken, lookAt, toggleFull, isFull, setSize, health, dmKey, start } from './net.js';
 
 const $ = s => document.querySelector(s), S = () => G.S, U = G.U;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -45,8 +45,10 @@ function welcome() {
   <div class="panel sec"><h2>Start with an empty table</h2><p class="gap">Add your characters by hand.</p><div class="gap">${btn('empty', '', 'Start empty')}</div></div></div></div>`;
 }
 function locked() {
-  return `<div class="page"><div class="wrap" style="max-width:640px"><h1>This game was run from another browser</h1><p class="gap">Enter the DM key to open it here. You find the key in the other browser, under Saves.</p><div class="row gap">${inp('key', 'XXXX-XXXX-XXXX-XXXX-XXXX', 'style="flex:1"')}${btn('unlock', '', 'Open', 'go')}</div>
-  <div class="panel sec"><h3>No key?</h3><p class="gap">Load a save file, or start from what the players can see. Monsters are lost if you do that.</p><div class="row gap">${btn('openfile', '', 'Choose save file')}${btn('sure', 'over', 'Start from the players’ view')}</div></div></div></div>`;
+  const o = net.owner, page = h => `<div class="page"><div class="wrap" style="max-width:640px">${h}</div></div>`;
+  if (net.kept) return page(`<h1>Another GM started a new game here</h1><p class="gap">Your game is safe. Bringing it back replaces the new one for everyone in the room.</p><div class="gap">${btn('bringback', '', 'Bring my game back', 'go big')}</div>`);
+  return page(`<h1>${o ? `This is ${esc(o.name)}’s game` : 'This game needs its DM key'}</h1><p class="gap">You are a GM in this room, but the hidden monsters and numbers open only with this room’s DM key. ${o ? esc(o.name) : 'The DM'} finds it under Saves. You type it once.</p><div class="row gap">${inp('key', 'XXXX-XXXX-XXXX-XXXX-XXXX', 'style="flex:1" aria-label="DM key"')}${btn('unlock', '', 'Open', 'go')}</div>
+  <div class="panel sec"><h3>Playing something else in this room?</h3><p class="gap">You can start a new game with the characters the players see. ${o ? `${esc(o.name)}’s` : 'The locked'} game is set aside, and its owner can bring it back.</p><div class="gap">${btn('sure', 'over', 'Start a new game here')}</div></div>`);
 }
 
 // ---------- fight ----------
@@ -183,13 +185,19 @@ function prep() {
 }
 
 // ---------- saves ----------
+function keyPanel() {
+  const o = net.owner, mine = !o || o.me, gms = [...new Map(net.party.filter(p => p.gm && p.id !== net.me.id).map(p => [p.id, p])).values()];
+  return `<div class="panel sec"><h2>This room’s DM key</h2><p class="gap">${mine ? 'This is your game. It opens by itself on any computer where you use the same Owlbear account.' : `This is ${esc(o.name)}’s game. You are helping with its key.`}</p><p class="gap">Another GM needs the key to see the hidden part. It opens this room only. Don’t share it with players.</p>
+  <div class="row gap">${ui.key ? `<strong style="user-select:all;font-size:20px">${esc(dmKey() || 'Make one change first')}</strong>` : btn('key', '', 'Show the key')}${mine ? btn('sure', 'newkey', 'Make a new key', 'plain') : ''}</div>
+  ${mine && gms.length ? `<h3 class="sec">Give this game to another GM</h3><div class="chips">${gms.map(p => btn('sure', 'handover|' + p.id, esc(p.name))).join('')}</div>` : ''}</div>`;
+}
 function saves() {
   const f = lastFile(), c = copies(), when = t => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
   return `<div class="page"><div class="wrap"><h1>Saves</h1><p class="gap dim">Your game saves itself after every change${net.save.t && !net.save.err ? `. Last shared with the room at ${new Date(net.save.t).toLocaleTimeString()}` : ''}.</p><div class="two sec"><section>
   <div class="panel"><h2>Save file</h2><p class="gap">Keep one after each session. It holds everything: characters, XP, gold, monsters, ships and prepared fights.</p><p class="gap ${f && Date.now() - f < 14 * 864e5 ? 'dim' : ''}">${f ? `Last file: ${when(f)}.` : 'You have not saved a file yet.'}</p><div class="row gap">${btn('file', '', 'Download save file', 'go big')}${btn('openfile', '', 'Load a file', 'big')}</div></div>
   <div class="panel sec"><h2>Bring over the old Grimoire</h2><p class="gap">Load its backup file with “Load a file”, or read it straight from this room if the old extension was used here. This replaces what is in the Grimoire now, and a copy is kept first.</p>${net.old?.vault ? `<div class="gap">${inp('oldkey', 'DM key from version 26')}</div>` : ''}<div class="gap">${btn('sure', 'importroom', 'Import from this room', '', net.room ? '' : 'disabled')}</div></div></section>
   <section><div class="panel"><h2>Older copies</h2><p class="gap dim">Kept in this browser at the start of each session and before anything is replaced.</p>${c.map((x, i) => `<div class="li"><span>${when(x.t)}<p class="dim">${x.n} characters and monsters</p></span>${btn('sure', 'copy|' + i, 'Go back to this')}</div>`).join('') || '<p class="gap">No copies yet.</p>'}</div>
-  ${net.room ? `<div class="panel sec"><h2>DM key</h2><p class="gap">You need it to run this game from another computer. Don’t share it with players.</p><div class="gap">${ui.key ? `<strong style="user-select:all;font-size:20px">${esc(dmKey(true))}</strong>` : btn('key', '', 'Show the key')}</div></div>` : ''}
+  ${net.room ? keyPanel() : ''}
   <div class="panel sec"><h2>Something not working?</h2><div class="gap">${btn('health', '', 'Check the connection')}</div>${ui.health ? ui.health.map(l => `<p class="gap">${esc(l)}</p>`).join('') : ''}</div></section></div></div></div>`;
 }
 
@@ -225,7 +233,7 @@ function pship(V, m) {
 }
 
 // ---------- dialogs ----------
-const SURE = { over: ['Start from the players’ view?', 'Monsters and prepared fights in the locked game are lost.', 'Start over'], importroom: ['Import the old Grimoire?', 'It replaces what is here now. A copy is kept under Saves.', 'Import'], copy: ['Go back to this copy?', 'What you have now is kept as another copy.', 'Go back'], del: ['Remove this character?', 'You can bring them back with Undo until you close the Grimoire.', 'Remove'], delship: ['Remove this ship?', 'You can bring it back with Undo until you close the Grimoire.', 'Remove'] };
+const SURE = { over: ['Start a new game in this room?', 'Everyone here will see the new game. The locked one is set aside, not deleted.', 'Start a new game'], newkey: ['Make a new key?', 'GMs you gave the old key to are locked out until you give them the new one. Your own computers keep working.', 'Make a new key'], handover: ['Give this game away?', 'It will open by itself for them on every computer. You keep access with the key you have.', 'Give it to them'], importroom: ['Import the old Grimoire?', 'It replaces what is here now. A copy is kept under Saves.', 'Import'], copy: ['Go back to this copy?', 'What you have now is kept as another copy.', 'Go back'], del: ['Remove this character?', 'You can bring them back with Undo until you close the Grimoire.', 'Remove'], delship: ['Remove this ship?', 'You can bring it back with Undo until you close the Grimoire.', 'Remove'] };
 function dialog() {
   const d = ui.dlg; if (!d) return ''; const wrap = (h, c = '') => `<div class="box ${c}" role="dialog" aria-modal="true">${h}</div>`, shut = btn('shut', '', 'Close');
   if (d.k === 'sure') { const [t, p, b] = SURE[d.v.split('|')[0]]; return wrap(`<h2>${t}</h2><p class="gap">${p}</p><div class="row sec">${btn('yes', d.v, b, 'go')}${btn('shut', '', 'Cancel')}</div>`, 'thin'); }
@@ -287,9 +295,9 @@ const VIEW = { // only change what is on screen
   enc: v => { const [k, n] = two(v), e = ui.enc.find(x => x[0] === k); if (e) { e[1] += +n; ui.enc = ui.enc.filter(x => x[1] > 0); } else if (+n > 0) ui.enc.push([k, 1]); }, encload: v => { ui.enc = S().encs.find(e => e.id === v).list.map(x => [...x]); }, monedit: v => { forget(); ui.dlg = { k: 'mon', m: G.monster(v), own: S().lib.some(m => m.name === v) }; },
   die: v => { const x = val('dx'); typed.dx = !v ? '' : x ? (m => m ? x.slice(0, m.index) + `${+(m[1] || 1) + 1}d${v}` : `${x}+1d${v}`)(x.match(new RegExp(`(\\d*)d${v}$`))) : '1d' + v; ui.dlg.r = null; },
   undo: () => { const s = past.pop(); if (!s) return; const seenAt = S().savedAt; G.setS({ ...JSON.parse(s), savedAt: seenAt }); ui.res = null; commit(); [...S().units, ...S().foes].forEach(x => x.token && showToken(x)); },
-  unlock: async () => { try { await unlock(val('key')); forget(); } catch { tellMe('That key does not open this game.'); } }, empty: () => { commit(); ui.tab = 'party'; },
+  unlock: async () => { try { await unlock(val('key')); forget(); } catch { tellMe('That key does not open this game.'); } }, bringback: async () => { await bringBack(); tellMe('Your game is back.'); }, empty: () => { commit(); ui.tab = 'party'; },
   importroom: async () => { try { const s = await importRoom(val('oldkey')); forget(); tellMe(`Brought over ${s.units.length} characters and monsters${s.ship ? ' and your ship' : ''}. Remove the old extension from the room when you are happy.`); ui.tab = 'party'; } catch (e) { tellMe(e.message); } },
-  yes: async v => { ui.dlg = null; const [k, id] = two(v); if (k === 'over') startOver(); else if (k === 'importroom') await VIEW.importroom(); else if (k === 'copy') { replaceWith(copies()[+id].s); tellMe('You are back at that copy.'); } else run(k, id); },
+  yes: async v => { ui.dlg = null; const [k, id] = two(v); if (k === 'over') { await startOver(); ui.tab = 'party'; } else if (k === 'newkey') { await changeKey(); ui.key = 1; tellMe('This room has a new key.'); } else if (k === 'handover') tellMe(`This game now belongs to ${await handOver(id)}.`); else if (k === 'importroom') await VIEW.importroom(); else if (k === 'copy') { await replaceWith(copies()[+id].s); tellMe('You are back at that copy.'); } else run(k, id); },
   ab: v => { const [id, k] = two(v), m = me(id), r = R.die(20), n = m.ab[k] + ui.mod, g = r <= n && r < 20, l = R.AB.find(a => a[0] === k)[1]; ui.chk = { r, t: `${l}: ${g ? 'success' : 'failed'}`, s: `Needed ${n} or less${ui.mod ? ` (${m.ab[k]} ${R.sg(ui.mod)})` : ''}.` }; shout(m, `${m.name} rolls ${r} for ${l}, needs ${n} or less: ${g ? 'success' : 'failed'}.`); ui.mod = 0; },
   sv: v => { const [id, k] = two(v), m = me(id), r = R.die(20), b = k === 'spl' ? R.wisSave(m.ab.wis) : 0, n = r + b + ui.mod, g = r > 1 && n >= m.sv[k], l = R.SAVES.find(a => a[0] === k)[1]; ui.chk = { r, t: `${l}: ${g ? 'saved' : 'failed'}`, s: `${b || ui.mod ? `${r}${b ? ` ${R.sg(b)} (Wisdom)` : ''}${ui.mod ? ` ${R.sg(ui.mod)}` : ''} = ${n}. ` : ''}Needed ${m.sv[k]} or more.` }; shout(m, `${m.name} rolls ${n} to save against ${l.toLowerCase()}, needs ${m.sv[k]}: ${g ? 'saved' : 'failed'}.`); ui.mod = 0; },
   rolldice: () => { const x = val('dx'), r = R.roll(x); if (!r) { tellMe('Write dice like 2d6+3.'); return; } ui.dlg = { k: 'dice', r, x }; const l = who => `${who} rolls ${x}: ${r.total}.`; if (net.gm) { G.say(l('The DM'), typed.dsecret ? '' : undefined); commit(); } else { const m = net.V?.units.find(u => u.owner === net.me.id); if (m) shout(m, l(m.name)); } },
@@ -328,7 +336,7 @@ async function run(a, v) {
 }
 function openFile() {
   const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-  i.onchange = async () => { try { const s = replaceWith(JSON.parse(await i.files[0].text())); ui.res = null; ui.who = ''; ui.tab = 'party'; tellMe(`Loaded ${s.units.length} characters and monsters${s.ship ? ' and your ship' : ''}.`); } catch (e) { tellMe(e instanceof SyntaxError ? 'This file is not a Grimoire save.' : e.message); } draw(); }; i.click();
+  i.onchange = async () => { try { const s = await replaceWith(JSON.parse(await i.files[0].text())); ui.res = null; ui.who = ''; ui.tab = 'party'; tellMe(`Loaded ${s.units.length} characters and monsters${s.ship ? ' and your ship' : ''}.`); } catch (e) { tellMe(e instanceof SyntaxError ? 'This file is not a Grimoire save.' : e.message); } draw(); }; i.click();
 }
 
 // ---------- dragging the window's edges ----------
