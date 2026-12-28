@@ -67,6 +67,12 @@ summary{cursor:pointer;font:800 21px Alegreya,serif;padding:12px 0}details{borde
 .edge{position:fixed;z-index:8;touch-action:none}.edge:hover,.edge:active{background:var(--brass)}
 .er{top:0;right:0;bottom:16px;width:7px;cursor:ew-resize}.eb{left:0;right:16px;bottom:0;height:7px;cursor:ns-resize}.ec{right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize}
 
+/* a text box with its own list: type anything, or open the arrow */
+.combo{position:relative;display:block}.combo input{padding-right:42px}.combo select{position:absolute;inset:0 0 0 auto;width:38px;padding:0;border-color:transparent;background:none;color:transparent;cursor:pointer;appearance:none}.combo select option{color:var(--ink);background:var(--deep)}.combo::after{content:"";position:absolute;right:14px;top:50%;width:9px;height:9px;margin-top:-7px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.ver{font-size:15px;color:var(--dim);white-space:nowrap}
+.tipped{cursor:help}.tipped strong{text-decoration:underline dotted var(--dim);text-underline-offset:4px}
+#tip{position:fixed;z-index:10;max-width:min(340px,calc(100vw - 16px));background:var(--ink);color:var(--dark);border-radius:8px;padding:10px 14px;font-size:16px;pointer-events:none;box-shadow:0 4px 18px #06151a}
+
 /* dialog */
 #dlg:not(:empty){position:fixed;inset:0;background:#06151ae0;display:grid;place-items:center;padding:16px;z-index:9}
 .box{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:22px 24px;width:min(820px,100%);max-height:100%;overflow-y:auto}.box.thin{width:min(480px,100%)}

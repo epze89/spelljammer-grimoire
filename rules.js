@@ -144,6 +144,92 @@ export function readFx(s) {                          // "dmg 3d6 half" → {k:'d
 }
 export const SPELLS = BOOK.split(';').map(l => { const [n, b, ct, fx] = l.split('|'); return { n, c: b[0], l: +b[1], ct: +ct, fx: readFx(fx) }; });
 export const findSpell = (n, c) => { const k = s => s.toLowerCase().replace(/[^a-z]/g, ''); return SPELLS.find(s => k(s.n) === k(n) && s.c === c) || SPELLS.find(s => k(s.n) === k(n)); };
+// What each spell does, in our own words, for the tooltips
+const ABOUT = new Map(`Armor|A magic field gives the target AC 6. It ends after 8 points of damage plus 1 per caster level.
+Burning Hands|A fan of flame from your fingertips burns everyone within 5 feet in front of you.
+Charm Person|One person sees you as a trusted friend. They won't obey orders that would clearly get them killed.
+Chill Touch|Your glowing hand drains life. A touch hurts and can cost the victim a point of Strength.
+Color Spray|A fan of clashing colors stuns, blinds or knocks out up to six creatures in front of you.
+Detect Magic|You see the glow of magic in front of you, and whether it is faint or strong.
+Enlarge|One creature or object grows by 10% per caster level. Reversed, it shrinks.
+Feather Fall|Falling creatures or objects drift down slowly and land unharmed. Fast enough to cast while falling.
+Grease|Covers a 10-foot square in slippery grease. Anyone in it who fails a save slips and falls.
+Light|Makes a 20-foot globe of light that you place on a spot or object. Cast at the eyes, it blinds.
+Magic Missile|Darts of force that never miss. You get one more dart every two levels, up to five.
+Phantasmal Force|A silent, moving picture of anything you can imagine. It lasts while you concentrate.
+Shield|An invisible barrier in front of you: AC 2 against thrown weapons, 3 against missiles, 4 against the rest. Stops magic missiles.
+Shocking Grasp|Your hand carries an electric charge that goes off on the next creature you touch.
+Sleep|Puts 2d4 Hit Dice of weak creatures to sleep, with no save. Creatures above 4+3 Hit Dice are immune.
+Spider Climb|The target climbs walls and hangs from ceilings, with bare hands and feet.
+Blindness|The victim sees only a grey haze until you end it or it is dispelled.
+Blur|Your outline wavers. The first attack against you is at -4, and later ones at -2.
+Detect Invisibility|You see invisible, hidden, astral and ethereal things in the direction you look.
+Flaming Sphere|A rolling ball of fire you steer up to 30 feet a round. It burns whatever it touches.
+Fog Cloud|A bank of fog that blocks sight. You can shape it to look like a deadly gas cloud.
+Glitterdust|Golden dust covers an area. It blinds creatures and makes invisible ones show up.
+Hypnotic Pattern|Twisting colors hold up to 24 Hit Dice of creatures spellbound while they watch.
+Improved Phantasmal Force|Like Phantasmal Force, but with small sounds, and it lasts 2 rounds after you stop concentrating.
+Invisibility|The target vanishes from sight until it attacks, you end it, or a day passes.
+Knock|Opens one stuck, locked, barred or magically held door, chest or shackle.
+Levitate|Moves you, another creature or an object straight up or down, up to 20 feet a round.
+Melf's Acid Arrow|A magic arrow of acid that keeps burning in later rounds. It lasts longer at higher levels.
+Mirror Image|Makes several copies of you that move as you do. A hit on a copy destroys it, not you.
+Scare|Creatures below 6 Hit Dice or level 6 tremble with fear and fight badly.
+Stinking Cloud|A 20-foot cloud of sickening gas. Anyone inside who fails a save can't act.
+Web|Sticky strands fill an area and trap everyone in it. The strands burn easily.
+Blink|You jump at random to a spot 10 feet away each round, which makes you hard to hit.
+Dispel Magic|Tries to end spells and magic effects in an area. Stronger casters are harder to undo.
+Fireball|A burst of flame with a 20-foot radius. It fills the space it goes off in, so mind your friends.
+Fly|The target flies at speed 18. How long it lasts is partly a DM secret.
+Haste|Friends move and attack at double speed. Each one ages a year.
+Hold Person|Freezes one to four people in place. They can see and hear, but can't move or speak.
+Lightning Bolt|A bolt of lightning hits everyone in its path. It bounces back off solid walls.
+Slow|Creatures move and attack at half speed, with -4 to hit and 4 worse armor class.
+Spectral Force|A full illusion with sound, smell and heat. It lasts 3 rounds after you stop concentrating.
+Suggestion|One creature follows a reasonable-sounding course of action that you put in a sentence or two.
+Vampiric Touch|Your touch drains hit points from the victim and lends them to you for an hour.
+Charm Monster|Like Charm Person, but it works on any living creature, or on several weak ones.
+Confusion|Creatures act at random each round: wander off, stand still, or attack whoever is closest.
+Dimension Door|You step at once to a spot up to 30 yards away per caster level.
+Fear|A cone of terror. Those who fail a save run away and may drop what they hold.
+Ice Storm|Great hailstones pound a 20-foot radius, with no save. Or choose sleet that blinds and makes the ground slippery.
+Improved Invisibility|Like Invisibility, but the target can attack without appearing. Attacks against it are at -4.
+Phantasmal Killer|The victim's worst nightmare, seen only by them. If they fail to disbelieve it and it hits, they die.
+Polymorph Other|Turns a creature into another kind for good. The change itself can kill, and the mind may change too.
+Stoneskin|Skin like stone ignores the next 1d4 attacks, plus one for every two caster levels.
+Cone of Cold|A blast of deadly cold spreads from your hand, 5 feet long per caster level.
+Hold Monster|Like Hold Person, but it works on one to four living creatures of any kind.
+Teleport|Takes you at once to a place you know. If you don't know it well, you may land too high or too low.
+Bless|Friends not yet in melee get +1 to attack rolls and to morale.
+Command|One creature obeys a single word, such as halt, flee or drop, for one round.
+Cure Light Wounds|Your touch heals a living creature. Reversed, it causes the same wounds.
+Detect Evil|You sense evil coming from creatures, objects or places in a path in front of you.
+Entangle|Plants in an area wrap around everyone there and hold them. Needs plants nearby.
+Faerie Fire|A pale glow outlines creatures. Attacks against them get +2 in the dark, or +1 in twilight.
+Magical Stone|Up to three pebbles become magic. Each hits for 1d4, or 2d4 against undead.
+Protection from Evil|Evil attackers get -2 to hit the target, who gets +2 to saves. Summoned creatures can't touch them.
+Remove Fear|Gives courage: +4 to saves against fear, and a new save for someone already afraid.
+Sanctuary|Enemies must save to attack the target directly. It ends if the target attacks.
+Aid|Like Bless for one creature, plus 1d8 extra hit points while it lasts.
+Barkskin|Skin turns tough as bark: AC 6, and 1 better for every four caster levels.
+Chant|While you keep chanting, your side gets +1 to attacks, damage and saves, and enemies get -1.
+Flame Blade|A blade of fire appears in your hand. It does more to undead, and to things that burn easily.
+Resist Fire|The target ignores normal heat, gets +3 to saves against fire, and takes half damage from it.
+Silence 15' Radius|No sound at all within 15 feet. Nobody inside can speak or cast spells that need words.
+Slow Poison|Holds back a poison for hours, giving time to find a cure.
+Spiritual Hammer|A hammer of force strikes where you point it while you concentrate. Counts as a magic weapon.
+Animate Dead|Raises bones or bodies as skeletons or zombies that obey simple orders.
+Cure Blindness or Deafness|Your touch cures most blindness or deafness. It can't replace lost eyes or ears.
+Cure Disease|Your touch cures most diseases. It doesn't stop the person catching them again.
+Prayer|Your side gets +1 to attacks, damage and saves, and enemies get -1. No need to keep going, unlike Chant.
+Remove Curse|Lifts a curse from a person, or frees them from a cursed item. The item stays cursed.
+Cure Serious Wounds|A stronger healing touch. Reversed, it causes the same wounds.
+Free Action|The target moves and fights normally under water and against webs, slow and hold spells.
+Neutralize Poison|Makes the poison in a creature or object harmless.
+Cure Critical Wounds|A powerful healing touch. Reversed, it causes the same wounds.
+Flame Strike|A column of fire roars down from the sky onto one spot.
+Raise Dead|Brings a dead human, dwarf, halfling, gnome or half-elf back, if their body survives the shock. They wake weak.`.split('\n').map(l => l.split('|')));
+export const about = p => p.d || ABOUT.get(findSpell(p.n, p.c)?.n) || '';
 export const spellSide = fx => ['heal', 'cure'].includes(fx.k) || ['Blessed', 'Hasted'].includes(fx.x) ? 'us' : fx.k ? 'foe' : '';
 export function fxText(fx, L) {
   const x = byLevel(fx.x, L), r = byLevel(fx.r, L), sv = fx.sv === 'half' ? ', half if they save' : fx.sv ? ', none if they save' : '';

@@ -13,7 +13,7 @@ export function blank() {
 // ---------- making and checking things ----------
 const arr = a => (Array.isArray(a) ? a : []);
 const weapon = w => ({ id: safeId(w.id) || uid('w'), n: clean(w.n) || 'Weapon', dice: clean(w.dice) || '1d6', spd: int(w.spd, 0, 30, 5), far: !!w.far, hit: int(w.hit, -20, 20, 0), dmg: int(w.dmg, -20, 30, 0) });
-const spell = s => ({ id: safeId(s.id) || uid('s'), n: clean(s.n) || 'Spell', c: s.c === 'P' ? 'P' : 'W', l: int(s.l, 1, 9, 1), ct: int(s.ct, 0, 99, 1), mem: int(s.mem, 0, 20, 1), used: int(s.used, 0, 20, 0), fx: { k: ['heal', 'dmg', 'atk', 'cure', 'cond'].includes(s.fx?.k) ? s.fx.k : '', x: clean(s.fx?.x), r: clean(s.fx?.r), sv: ['save', 'half'].includes(s.fx?.sv) ? s.fx.sv : '' } });
+const spell = s => ({ id: safeId(s.id) || uid('s'), n: clean(s.n) || 'Spell', c: s.c === 'P' ? 'P' : 'W', l: int(s.l, 1, 9, 1), ct: int(s.ct, 0, 99, 1), mem: int(s.mem, 0, 20, 1), used: int(s.used, 0, 20, 0), ...(s.d && { d: String(s.d).trim().slice(0, 200) }), fx: { k: ['heal', 'dmg', 'atk', 'cure', 'cond'].includes(s.fx?.k) ? s.fx.k : '', x: clean(s.fx?.x), r: clean(s.fx?.r), sv: ['save', 'half'].includes(s.fx?.sv) ? s.fx.sv : '' } });
 const item = i => ({ id: safeId(i.id) || uid('i'), n: clean(i.n) || 'Item', q: int(i.q, 1, 99999, 1), w: Math.max(0, num(i.w)), note: clean(i.note) });
 export function unit(u) {
   const mon = u.kind === 'mon', o = {
