@@ -168,6 +168,11 @@ export function pay(c, cp) {                         // takes small coins first 
 // ---------- ships ----------
 // Catapults follow Concordance of Arcane Space; ballistae come from fan conversions. name, hull damage, crew, rounds per shot, THAC0 (0 = the gunner's), critical on
 export const GUNS = [['Light catapult', '1d2', 1, 2, 16, 20], ['Medium catapult', '2d2', 3, 2, 17, 19], ['Heavy catapult', '2d4', 5, 3, 18, 18], ['Medium ballista', '1d3', 2, 3, 0, 20], ['Heavy ballista', '1d4+2', 4, 4, 0, 19]].map(([n, dmg, crew, rof, th, crit]) => ({ n, dmg, crew, rof, th, crit }));
+// Where a ship's weapon can point, and the sides that covers
+export const SIDES = [['bow', 'Bow'], ['port', 'Port'], ['starboard', 'Starboard'], ['aft', 'Aft']];
+export const ARCS = { 360: ['All around (360°)', ['bow', 'port', 'starboard', 'aft']], bow: ['Bow', ['bow']], aft: ['Aft', ['aft']], port: ['Port', ['port']], starboard: ['Starboard', ['starboard']], sides: ['Port and starboard', ['port', 'starboard']], front: ['Bow, port and starboard', ['bow', 'port', 'starboard']], rear: ['Aft, port and starboard', ['aft', 'port', 'starboard']] };
+export const arcFrom = n => /360|turret|all.?around/i.test(n) ? '360' : /\b(aft|stern|rear)\b/i.test(n) ? 'aft' : /\bport\b/i.test(n) ? 'port' : /\bstarboard\b/i.test(n) ? 'starboard' : /\b(bow|fore|forward|front|ram)\b/i.test(n) ? 'bow' : '360';
+export const bears = (g, side) => !side || ARCS[g.arc][1].includes(side);
 export const JOBS = [['helm', 'Helm'], ['captain', 'Captain'], ['lookout', 'Lookout'], ['repairs', 'Repairs'], ['boarding', 'Boarding party']];
 export const CREW = [['sailors', 'Sailors'], ['officers', 'Officers'], ['gunners', 'Gunners'], ['marines', 'Marines'], ['others', 'Passengers']];
 export const MC = ['A', 'B', 'C', 'D', 'E', 'F'];

@@ -31,9 +31,10 @@ export function unit(u) {
     spec: !!u.spec, spells: arr(u.spells).slice(0, 80).map(spell), coins: R.purse(u.coins), bag: arr(u.bag).slice(0, 200).map(item), owner: String(u.owner || '').slice(0, 80), ownerName: clean(u.ownerName)
   });
 }
+const side = v => (R.SIDES.some(x => x[0] === v) ? v : '');   // at: where this enemy lies from our ship; sees: where we lie from it
 export function shipOf(s) {
   if (!s) return null;
-  const o = { id: safeId(s.id) || uid('v'), name: clean(s.name) || 'Ship', type: clean(s.type), tons: int(s.tons, 0, 9999, 20), max: int(s.max, 1, 9999, 20), ar: int(s.ar, -20, 20, 7), mc: R.MC.includes(s.mc) ? s.mc : 'D', sr: int(s.sr, 0, 20, 3), srAdj: int(s.srAdj, -20, 20, 0),
+  const o = { id: safeId(s.id) || uid('v'), name: clean(s.name) || 'Ship', type: clean(s.type), at: side(s.at), sees: side(s.sees), tons: int(s.tons, 0, 9999, 20), max: int(s.max, 1, 9999, 20), ar: int(s.ar, -20, 20, 7), mc: R.MC.includes(s.mc) ? s.mc : 'D', sr: int(s.sr, 0, 20, 3), srAdj: int(s.srAdj, -20, 20, 0),
     helm: ['Major', 'Minor', 'Fixed'].includes(s.helm) ? s.helm : 'Major', helmOk: s.helmOk !== false, div: { Major: int(s.div?.Major, 1, 20, 2), Minor: int(s.div?.Minor, 1, 20, 3) }, mcHit: int(s.mcHit, 0, 9, 0), pen: s.pen !== false,
     crewMin: int(s.crewMin, 0, 9999, 0), crewMax: int(s.crewMax, 0, 9999, 0), crew: Object.fromEntries(R.CREW.map(([k]) => [k, int(s.crew?.[k], 0, 9999, 0)])), food: int(s.food, 0, 1e7, 0), foodGp: Math.max(0, num(s.foodGp, .5)), day: int(s.day, 1, 99999, 1),
     gp: Math.max(0, num(s.gp)), hold: int(s.hold, 0, 9999, 0), cargo: arr(s.cargo).slice(0, 200).map(item), jobs: {}, token: String(s.token || '').slice(0, 80), hidden: !!s.hidden,
@@ -42,7 +43,7 @@ export function shipOf(s) {
   for (const [k, v] of Object.entries(s.jobs || {})) if (R.JOBS.some(j => j[0] === v) || o.guns.some(g => 'gun:' + g.id === v)) o.jobs[safeId(k)] = v;
   return o;
 }
-export const gun = g => ({ id: safeId(g.id) || uid('g'), n: clean(g.n) || 'Weapon', dmg: clean(g.dmg), crew: int(g.crew, 0, 99, 0), rof: int(g.rof, 1, 20, 1), th: int(g.th, 0, 25, 0), crit: int(g.crit, 2, 20, 20), state: ['ok', 'damaged', 'destroyed'].includes(g.state) ? g.state : 'ok', ready: int(g.ready, 0, 1e6, 0) });
+export const gun = g => ({ id: safeId(g.id) || uid('g'), n: clean(g.n) || 'Weapon', dmg: clean(g.dmg), crew: int(g.crew, 0, 99, 0), rof: int(g.rof, 1, 20, 1), th: int(g.th, 0, 25, 0), crit: int(g.crit, 2, 20, 20), arc: R.ARCS[g.arc] ? String(g.arc) : R.arcFrom(clean(g.n)), state: ['ok', 'damaged', 'destroyed'].includes(g.state) ? g.state : 'ok', ready: int(g.ready, 0, 1e6, 0) });
 export function hammership() {
   const g = n => ({ ...R.GUNS.find(x => x.n === n) });
   return shipOf({ name: 'The Hammership', type: 'Hammership', tons: 60, max: 60, ar: 6, mc: 'D', sr: 3, crewMin: 24, crewMax: 60, crew: { sailors: 24, officers: 2, gunners: 14 }, food: 400, hold: 30, guns: [g('Heavy catapult'), g('Heavy catapult'), g('Heavy ballista'), { n: 'Blunt ram' }] });
@@ -279,7 +280,7 @@ export function publicView(s = S) {
   const act = s.units.find(u => u.id === s.act);
   return { v: VERSION, on: s.on, round: s.round, act: act?.hidden ? '?' : s.act, opts: s.opts, pub: s.pub, news: s.news, pot: s.pot, done: s.done,
     units: s.units.filter(u => !u.hidden).map(u => u.side === 'foe' ? { id: u.id, kind: 'mon', side: 'foe', name: u.name, img: u.img, token: u.token, cond: u.cond, out: u.out, roll: u.roll, speed: u.speed, hp: band(u.hp, u.max), max: 100 } : u),
-    ship: s.ship && { ...s.ship }, foes: s.foes.filter(f => !f.hidden).map(f => ({ id: f.id, name: f.name, token: f.token, hull: band(f.hull, f.max), max: 100 })) };
+    ship: s.ship && { ...s.ship }, foes: s.foes.filter(f => !f.hidden).map(f => ({ id: f.id, name: f.name, token: f.token, at: f.at, hull: band(f.hull, f.max), max: 100 })) };
 }
 
 // ---------- what a player may do; the DM's copy decides ----------
