@@ -346,8 +346,31 @@ export function fromOld(d) {
   if (d.opts) out.opts.edit = d.opts.playerEdit !== false;
   return tidy(out);
 }
+// ---------- one character in a file of its own, to carry between rooms and games ----------
+export const CHAR_APP = 'grimoire-character';
+export const isCharFile = d => d?.app === CHAR_APP || (!Array.isArray(d?.units) && !Array.isArray(d?.entities) && !!d?.name && (Array.isArray(d?.cls) || !!d?.ab));
+export function charFile(u) {
+  const c = JSON.parse(JSON.stringify(u)); for (const k of ['token', 'owner', 'ownerName', 'roll', 'out', 'hidden']) delete c[k];
+  return { app: CHAR_APP, v: VERSION, savedAt: Date.now(), unit: c };
+}
+export function readChar(d) {
+  const c = d?.app === CHAR_APP ? d.unit : d; if (!c || typeof c !== 'object' || !clean(c.name)) throw new Error('This file is not a Grimoire character.');
+  const u = unit({ ...c, id: '', kind: c.kind === 'npc' ? 'npc' : 'pc', side: 'us', token: '', owner: '', ownerName: '', roll: 0, out: false, hidden: false,
+    spells: arr(c.spells).map(p => { const b = R.findSpell(clean(p.n), p.c === 'P' ? 'P' : 'W'); return { ...p, l: p.l ?? b?.l, ct: p.ct ?? b?.ct, fx: p.fx?.k ? p.fx : b?.fx }; }) });
+  if (!c.th && !c.sv && u.cls.length) Object.assign(u, R.classStats(u));
+  u.speed = wielded(u).spd;
+  return u;
+}
+// A character with the same name is updated in place: it keeps its place, its player and its token
+export function addChar(u) {
+  const ex = S.units.find(x => x.kind !== 'mon' && x.name.toLowerCase() === u.name.toLowerCase());
+  if (!ex) { S.units.push(u); say(`${u.name} joins the party.`); return { u, fresh: true }; }
+  const i = S.units.indexOf(ex), n = unit({ ...u, id: ex.id, kind: ex.kind, owner: ex.owner, ownerName: ex.ownerName, token: ex.token, img: u.img || ex.img });
+  S.units[i] = n; say(`${n.name}’s sheet is updated from a file.`); return { u: n, fresh: false };
+}
 export function readSave(d) {
   if (d?.app === 'grimoire' && Array.isArray(d.units)) return tidy(d);
   if (Array.isArray(d?.entities)) return fromOld(d);
+  if (isCharFile(d)) throw new Error('This is a character file. Open Party and use “Import a character”.');
   throw new Error('This file is not a Grimoire save.');
 }

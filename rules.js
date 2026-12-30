@@ -28,7 +28,7 @@ export const byLevel = (s, L) => String(s ?? '').replace(/\{(2L|L10|L|H)\}/g, (_
 // ---------- abilities ----------
 export const AB = [['str', 'Strength'], ['dex', 'Dexterity'], ['con', 'Constitution'], ['int', 'Intelligence'], ['wis', 'Wisdom'], ['cha', 'Charisma']];
 export const EXC = { '': 'none', '01': '01 to 50', '51': '51 to 75', '76': '76 to 90', '91': '91 to 99', '00': '00' };
-const strRow = (n, exc) => n >= 19 ? [3, 7] : n === 18 ? ({ '01': [1, 3], 51: [2, 3], 76: [2, 4], 91: [2, 5], '00': [3, 6] }[exc] || [1, 2]) : n === 17 ? [1, 1] : n === 16 ? [0, 1] : n >= 8 ? [0, 0] : n >= 6 ? [-1, 0] : n >= 4 ? [-2, -1] : [-3, -1];
+const strRow = (n, exc) => n >= 19 ? ({ 19: [3, 7], 20: [3, 8], 21: [4, 9], 22: [4, 10], 23: [5, 11], 24: [6, 12] }[n] || [7, 14]) : n === 18 ? ({ '01': [1, 3], 51: [2, 3], 76: [2, 4], 91: [2, 5], '00': [3, 6] }[exc] || [1, 2]) : n === 17 ? [1, 1] : n === 16 ? [0, 1] : n >= 8 ? [0, 0] : n >= 6 ? [-1, 0] : n >= 4 ? [-2, -1] : [-3, -1];
 export const strHit = u => strRow(u.ab.str, isWarrior(u) ? u.exc : '')[0];
 export const strDmg = u => strRow(u.ab.str, isWarrior(u) ? u.exc : '')[1];
 export const dexHit = n => n >= 19 ? 3 : n >= 17 ? 2 : n === 16 ? 1 : n >= 6 ? 0 : n - 6;
