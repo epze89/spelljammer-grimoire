@@ -1,4 +1,6 @@
 // AD&D 2e tables and small helpers. Nothing here touches the screen or the network.
+import { SPELL_TEXT } from './spells.js';
+import { MONSTER_TEXT } from './monsters.js';
 
 export const clean = v => String(v ?? '').replace(/[<>&"`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
 export const num = (v, d = 0) => { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) ? n : d; };
@@ -22,8 +24,9 @@ export function roll(expr) {                       // "2d6+1", "5", "d8-1", "2d6
   }
   return { total, faces };
 }
-// Spell dice and durations may depend on caster level: {L} level, {2L} twice, {H} half (rounded up), {L10} level up to 10
-export const byLevel = (s, L) => String(s ?? '').replace(/\{(2L|L10|L|H)\}/g, (_, k) => k === '2L' ? 2 * L : k === 'L10' ? Math.min(L, 10) : k === 'H' ? Math.min(5, Math.ceil(L / 2)) : L);
+// Spell dice and durations may depend on caster level: {L} level, {2L} twice, {H} half (rounded up), {L10} level up to 10, {V} half (rounded down) up to 6, {S} one per six levels up to 3
+const LV = { L: L => L, '2L': L => 2 * L, '2L20': L => Math.min(20, 2 * L), L10: L => Math.min(L, 10), L12: L => Math.min(L, 12), H: L => Math.min(5, Math.ceil(L / 2)), V: L => Math.max(1, Math.min(6, Math.floor(L / 2))), S: L => Math.min(3, Math.ceil(L / 6)) };
+export const byLevel = (s, L) => String(s ?? '').replace(/\{(2L20|2L|L10|L12|L|H|V|S)\}/g, (_, k) => LV[k](L));
 
 // ---------- abilities ----------
 export const AB = [['str', 'Strength'], ['dex', 'Dexterity'], ['con', 'Constitution'], ['int', 'Intelligence'], ['wis', 'Wisdom'], ['cha', 'Charisma']];
@@ -31,8 +34,8 @@ export const EXC = { '': 'none', '01': '01 to 50', '51': '51 to 75', '76': '76 t
 const strRow = (n, exc) => n >= 19 ? ({ 19: [3, 7], 20: [3, 8], 21: [4, 9], 22: [4, 10], 23: [5, 11], 24: [6, 12] }[n] || [7, 14]) : n === 18 ? ({ '01': [1, 3], 51: [2, 3], 76: [2, 4], 91: [2, 5], '00': [3, 6] }[exc] || [1, 2]) : n === 17 ? [1, 1] : n === 16 ? [0, 1] : n >= 8 ? [0, 0] : n >= 6 ? [-1, 0] : n >= 4 ? [-2, -1] : [-3, -1];
 export const strHit = u => strRow(u.ab.str, isWarrior(u) ? u.exc : '')[0];
 export const strDmg = u => strRow(u.ab.str, isWarrior(u) ? u.exc : '')[1];
-export const dexHit = n => n >= 19 ? 3 : n >= 17 ? 2 : n === 16 ? 1 : n >= 6 ? 0 : n - 6;
-export const dexAc = n => n >= 18 ? 4 : n >= 15 ? n - 14 : n >= 7 ? 0 : n - 7 < -4 ? -4 : n - 7;
+export const dexHit = n => n >= 24 ? 5 : n >= 21 ? 4 : n >= 19 ? 3 : n >= 17 ? 2 : n === 16 ? 1 : n >= 6 ? 0 : n - 6;
+export const dexAc = n => n >= 24 ? 6 : n >= 21 ? 5 : n >= 18 ? 4 : n >= 15 ? n - 14 : n >= 7 ? 0 : Math.max(-5, n - 7);
 export const wisSave = n => n >= 18 ? 4 : n >= 15 ? n - 14 : n >= 8 ? 0 : n >= 5 ? -1 : n === 4 ? -2 : -3;
 export const conHp = (n, warrior) => n >= 17 ? (warrior ? Math.min(n - 14, 5) : 2) : n >= 15 ? n - 14 : n >= 7 ? 0 : n >= 4 ? -1 : -2;
 export function gives(u, k) {
@@ -51,7 +54,7 @@ export const CLASSES = {
   Paladin: { g: 'war', xp: X(300000, 0, 2250, 4500, 9000, 18000, 36000, 75000, 150000, 300000, 600000), pr: ['str', 'cha'] },
   Ranger: { g: 'war', xp: X(300000, 0, 2250, 4500, 9000, 18000, 36000, 75000, 150000, 300000, 600000), pr: ['str', 'dex', 'wis'] },
   Priest: { g: 'pri', xp: X(225000, 0, 1500, 3000, 6000, 13000, 27500, 55000, 110000, 225000, 450000), pr: ['wis'] },
-  Druid: { g: 'pri', xp: X(750000, 0, 2000, 4000, 7500, 12500, 20000, 35000, 60000, 90000, 125000, 200000, 300000, 750000, 1500000), pr: ['wis', 'cha'] },
+  Druid: { g: 'pri', xp: X(500000, 0, 2000, 4000, 7500, 12500, 20000, 35000, 60000, 90000, 125000, 200000, 300000, 750000, 1500000, 3000000, 3500000), pr: ['wis', 'cha'] },
   Thief: { g: 'rog', xp: X(220000, 0, 1250, 2500, 5000, 10000, 20000, 40000, 70000, 110000, 160000, 220000), pr: ['dex'] },
   Bard: { g: 'rog', xp: X(220000, 0, 1250, 2500, 5000, 10000, 20000, 40000, 70000, 110000, 160000, 220000), pr: ['dex', 'cha'] },
   Wizard: { g: 'wiz', xp: X(375000, 0, 2500, 5000, 10000, 20000, 40000, 60000, 90000, 135000, 250000, 375000), pr: ['int'] }
@@ -87,19 +90,7 @@ export function monsterStats(hd) {
   return { th: low ? 20 : Math.max(1, 19 - 2 * Math.floor((k - 1) / 2)), sv: low ? { ppd: 16, rsw: 18, pp: 17, bw: 20, spl: 19 } : saves([svRow('war', k)]) };
 }
 export const rollHd = hd => { const { n, p } = hdParts(hd); return Math.max(1, n < 1 ? die(4) : roll(n + 'd8').total + p); };
-// name, hit dice, AC, attack, damage (a/b = several attacks), speed, morale, XP. From memory of the Monstrous Manual: every number can be edited.
-export const MONSTERS = [
-  ['Bandit', '1', 8, 'Short sword', '1d6', 3, 11, 15], ['Bugbear', '3+1', 5, 'Morning star', '2d4', 7, 11, 120], ['Carrion crawler', '3+1', 7, 'Tentacles', '1d2', 6, 14, 420],
-  ['Dire wolf', '4+4', 6, 'Bite', '2d4', 6, 10, 270], ['Gargoyle', '4+4', 5, 'Claws, bite, horn', '1d3/1d3/1d6/1d4', 3, 11, 420], ['Gelatinous cube', '4', 8, 'Touch', '2d4', 6, 20, 650],
-  ['Ghoul', '2', 6, 'Claws and bite', '1d3/1d3/1d6', 3, 12, 175], ['Giant rat', '1/2', 7, 'Bite', '1d3', 3, 7, 7], ['Giant spider', '4+4', 4, 'Bite', '1d8', 6, 13, 650],
-  ['Giff', '4', 6, 'Heavy blade', '2d6', 6, 14, 175], ['Gnoll', '2', 5, 'Battle axe', '1d8', 7, 11, 35], ['Goblin', '1-1', 6, 'Short sword', '1d6', 3, 10, 15],
-  ['Hill giant', '12+1', 3, 'Club', '2d6+7', 6, 14, 3000], ['Hobgoblin', '1+1', 5, 'Long sword', '1d8', 5, 11, 35], ['Kobold', '1/2', 7, 'Spear', '1d6', 6, 8, 7],
-  ['Lizard man', '2+1', 5, 'Claws and bite', '1d2/1d2/1d6', 3, 14, 65], ['Mind flayer', '8+4', 5, 'Tentacle', '1d4/1d4/1d4/1d4', 3, 15, 9000], ['Minotaur', '6+3', 6, 'Axe', '1d8+2/2d4', 6, 17, 1400],
-  ['Neogi', '5', 3, 'Claws and bite', '1d3/1d3/2d4', 3, 13, 975], ['Ogre', '4+1', 5, 'Club', '1d6+6', 6, 11, 270], ['Orc', '1', 6, 'Axe', '1d8', 5, 12, 15],
-  ['Owlbear', '5+2', 5, 'Claws and bite', '1d6/1d6/2d6', 6, 13, 420], ['Pirate', '1', 8, 'Cutlass', '1d8', 5, 11, 15], ['Scavver', '2', 6, 'Bite', '1d6', 3, 9, 35],
-  ['Skeleton', '1', 7, 'Rusty sword', '1d6', 5, 20, 65], ['Stirge', '1+1', 8, 'Bite', '1d3', 3, 8, 175], ['Troll', '6+6', 4, 'Claws and bite', '1d4+4/1d4+4/1d8+4', 6, 14, 1400],
-  ['Umber hulk', '8+8', 2, 'Claws and bite', '3d4/3d4/1d10', 6, 14, 4000], ['Wight', '4+3', 5, 'Touch', '1d4', 3, 14, 1400], ['Wolf', '3', 7, 'Bite', '1d4+1', 3, 10, 120], ['Zombie', '2', 8, 'Slam', '1d8', 10, 20, 65]
-].map(([name, hd, ac, wn, dice, spd, morale, xp]) => ({ name, hd, ac, wn, dice, spd, morale, xp, th: monsterStats(hd).th }));
+export const MONSTERS = MONSTER_TEXT.split('\n').map(l => { const [name, hd, ac, wn, dice, spd, morale, xp, th] = l.split('|'); return { name, hd, ac: +ac, wn, dice, spd: +spd, morale: +morale, xp: +xp, th: +th }; });
 
 // ---------- nonweapon proficiencies ----------
 // name | slots | score | change to it | groups that learn it for the normal price
@@ -110,9 +101,10 @@ const PSLOT = { war: [3, 3], pri: [4, 3], rog: [3, 4], wiz: [4, 3] }; // at firs
 export const findProf = n => PROFS.find(p => p.n.toLowerCase() === String(n).trim().toLowerCase());
 const ranger = (u, p) => (p.n === 'Tracking' ? u.cls.find(c => c.c === 'Ranger')?.l || 0 : 0); // rangers track for free, and better every three levels
 export const profOwn = (u, p) => p.g.includes('gen') || u.cls.some(c => (LEARNS[c.c] || '').split(' ').some(g => p.g.includes(g)));
-export const profCost = (u, n) => { const p = findProf(n); return !p ? 1 : ranger(u, p) ? 0 : p.s + (profOwn(u, p) ? 0 : 1); };
+const bardic = (u, p) => ['Local history', 'Singing', 'Musical instrument', 'Reading and writing'].includes(p.n) && u.cls.some(c => c.c === 'Bard'); // bards know these for free
+export const profCost = (u, n) => { const p = findProf(n); return !p ? 1 : ranger(u, p) || bardic(u, p) ? 0 : p.s + (profOwn(u, p) ? 0 : 1); };
 export const profNeed = (u, p) => (p.a ? u.ab[p.a] + p.m + Math.floor(ranger(u, p) / 3) : null);
-export const profSlots = u => { if (!u.cls.length) return 0; const g = u.cls.map(c => [...PSLOT[CLASSES[c.c].g], c.l]), n = u.ab.int; return Math.max(...g.map(x => x[0])) + Math.max(...g.map(x => Math.floor(x[2] / x[1]))) + (n < 9 ? 1 : [2, 2, 2, 3, 3, 4, 4, 5, 6, 7, 8][Math.min(n, 19) - 9]); };
+export const profSlots = u => { if (!u.cls.length) return 0; const g = u.cls.map(c => [...PSLOT[CLASSES[c.c].g], c.l]), n = u.ab.int; return Math.max(...g.map(x => x[0])) + Math.max(...g.map(x => Math.floor(x[2] / x[1]))) + (n < 2 ? 0 : n < 9 ? 1 : [2, 2, 2, 3, 3, 4, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 20][Math.min(n, 25) - 9]); };
 export const profLeft = u => profSlots(u) - u.prof.reduce((n, p) => n + p.s, 0);
 
 // ---------- conditions ----------
@@ -121,7 +113,81 @@ export const HELPLESS = ['Held', 'Stunned', 'Asleep', 'Paralyzed'];
 
 // ---------- armor and weapons ----------
 export const ARMOR = [['No armor', 10], ['Padded', 8], ['Leather', 8], ['Studded leather', 7], ['Ring mail', 7], ['Hide', 6], ['Scale mail', 6], ['Brigandine', 6], ['Chain mail', 5], ['Splint mail', 4], ['Banded mail', 4], ['Bronze plate', 4], ['Plate mail', 3], ['Field plate', 2], ['Full plate', 1]];
-export const WEAPONS = [['Dagger', '1d4', 2], ['Short sword', '1d6', 3], ['Long sword', '1d8', 5], ['Bastard sword', '1d8', 6], ['Broad sword', '2d4', 5], ['Scimitar', '1d8', 5], ['Rapier', '1d6', 4], ['Two-handed sword', '1d10', 10], ['Hand axe', '1d6', 4], ['Battle axe', '1d8', 7], ['Mace', '1d6+1', 7], ['Morning star', '2d4', 7], ['Flail', '1d6+1', 7], ['War hammer', '1d4+1', 4], ['Club', '1d6', 4], ['Quarterstaff', '1d6', 4], ['Spear', '1d6', 6], ['Trident', '1d6+1', 7], ['Halberd', '1d10', 9], ['Javelin', '1d6', 4, 1], ['Short bow', '1d6', 7, 1], ['Long bow', '1d6', 8, 1], ['Light crossbow', '1d4', 7, 1], ['Heavy crossbow', '1d4+1', 10, 1], ['Sling', '1d4', 6, 1], ['Dart', '1d3', 2, 1]].map(([n, dice, spd, far]) => ({ n, dice, spd, far: !!far, hit: 0, dmg: 0 }));
+// name | damage | speed | f = shot, t = thrown (adds Strength as well as Dexterity)
+export const WEAPONS = `Dagger|1d4|2|
+Dagger, thrown|1d4|2|t
+Knife|1d3|2|
+Knife, thrown|1d3|2|t
+Short sword|1d6|3|
+Long sword|1d8|5|
+Broad sword|2d4|5|
+Bastard sword|1d8|6|
+Bastard sword, two hands|2d4|8|
+Two-handed sword|1d10|10|
+Scimitar|1d8|5|
+Khopesh|2d4|9|
+Hand axe|1d6|4|
+Hand axe, thrown|1d6|4|t
+Battle axe|1d8|7|
+Mace|1d6+1|7|
+Horseman's mace|1d6|6|
+Morning star|2d4|7|
+Flail|1d6+1|7|
+Horseman's flail|1d4+1|6|
+War hammer|1d4+1|4|
+War hammer, thrown|1d4+1|4|t
+Footman's pick|1d6+1|7|
+Horseman's pick|1d4+1|5|
+Club|1d6|4|
+Club, thrown|1d6|4|t
+Quarterstaff|1d6|4|
+Sickle|1d4+1|4|
+Whip|1d2|8|
+Scourge|1d4|5|
+Spear|1d6|6|
+Spear, thrown|1d6|6|t
+Trident|1d6+1|7|
+Harpoon|2d4|7|
+Harpoon, thrown|2d4|7|t
+Lance, heavy|1d8+1|8|
+Lance, medium|1d6+1|7|
+Lance, light|1d6|6|
+Halberd|1d10|9|
+Awl pike|1d6|13|
+Bardiche|2d4|9|
+Bec de corbin|1d8|9|
+Bill-guisarme|2d4|10|
+Fauchard|1d6|8|
+Fauchard-fork|1d8|8|
+Glaive|1d6|8|
+Glaive-guisarme|2d4|9|
+Guisarme|2d4|8|
+Guisarme-voulge|2d4|10|
+Hook fauchard|1d4|9|
+Lucern hammer|2d4|9|
+Military fork|1d8|7|
+Partisan|1d6|9|
+Ranseur|2d4|8|
+Spetum|1d6+1|8|
+Voulge|2d4|10|
+Mancatcher|1d2|7|
+Javelin|1d6|4|t
+Dart|1d3|2|t
+Sling|1d4+1|6|f
+Staff sling|1d4+1|11|f
+Short bow|1d6|7|f
+Long bow|1d6|8|f
+Long bow, sheaf arrows|1d8|8|f
+Composite short bow|1d6|6|f
+Composite long bow|1d6|7|f
+Composite long bow, sheaf arrows|1d8|7|f
+Hand crossbow|1d3|5|f
+Light crossbow|1d4|7|f
+Heavy crossbow|1d4+1|10|f
+Blowgun, barbed darts|1d3|5|f
+Arquebus|1d10|15|f
+Cutlass|1d6+1|5|
+Rapier|1d6|4|`.split('\n').map(l => { const [n, dice, spd, k] = l.split('|'); return { n, dice, spd: +spd, far: !!k, thr: k === 't', hit: 0, dmg: 0 }; });
 
 // ---------- spells ----------
 const W = ['1', '2', '21', '32', '421', '422', '4321', '4332', '43321', '44322', '44433', '444441', '555442', '5554421', '5555521', '55555321', '55555332', '555553321', '555553331', '555554332'];
@@ -132,6 +198,7 @@ const SLOT = {
   Paladin: ['P', ['', '', '', '', '', '', '', '', '1', '2', '21', '22', '221', '321', '3211', '3321', '3331', '3331', '3332', '3333']],
   Ranger: ['P', ['', '', '', '', '', '', '', '1', '2', '21', '22', '221', '321', '322', '332', '333', '333', '333', '333', '333']]
 };
+export const BONUS = [[13, 0], [14, 0], [15, 1], [16, 1], [17, 2], [18, 3], [19, 0, 2], [20, 1, 3], [21, 2, 4], [22, 3, 4], [23, 0, 5], [24, 4, 5], [25, 5, 6]]; // Wisdom, then the spell levels that get one more
 export function slots(u) {
   const out = {};
   for (const c of u.cls || []) {
@@ -139,111 +206,33 @@ export function slots(u) {
     let r = [...(d[1][Math.min(20, Math.max(1, c.l)) - 1] || '')].map(Number);
     if (c.c === 'Priest' || c.c === 'Druid') {
       const w = u.ab.wis;
-      [[13, 0], [14, 0], [15, 1], [16, 1], [17, 2], [18, 3]].forEach(([n, i]) => { if (w >= n && r[i]) r[i]++; });
+      BONUS.forEach(([n, ...l]) => l.forEach(i => { if (w >= n && r[i]) r[i]++; }));
       r = r.slice(0, w >= 18 ? 7 : w >= 17 ? 6 : 5);
     }
     if (c.c === 'Wizard' && u.spec) r = r.map(n => n + 1);
-    out[d[0]] = r.map((n, i) => n + (out[d[0]]?.[i] || 0));
+    const had = out[d[0]] || []; out[d[0]] = Array.from({ length: Math.max(r.length, had.length) }, (_, i) => (r[i] || 0) + (had[i] || 0));
   }
   return out;
 }
-export const casterLevel = (u, book) => Math.max(1, ...(u.cls || []).filter(c => SLOT[c.c]?.[0] === book).map(c => c.l));
-// name | book+level | casting time | effect. Effects: heal X, dmg X, atk X, or a condition with its rounds; save = negates, half = halves.
-const BOOK = `Armor|W1|10|;Burning Hands|W1|1|dmg 1d3+{2L} half;Charm Person|W1|1|Charmed save;Chill Touch|W1|1|atk 1d4;Color Spray|W1|1|Blinded 3 save;Detect Magic|W1|1|;Enlarge|W1|1|;Feather Fall|W1|1|;Grease|W1|1|Prone 1 save;Light|W1|1|Blinded save;Magic Missile|W1|1|dmg {H}d4+{H};Phantasmal Force|W1|1|;Shield|W1|1|;Shocking Grasp|W1|1|atk 1d8+{L};Sleep|W1|1|Asleep {L}0;Spider Climb|W1|1|;Blindness|W2|2|Blinded save;Blur|W2|2|;Detect Invisibility|W2|2|;Flaming Sphere|W2|2|dmg 2d4 save;Fog Cloud|W2|2|;Glitterdust|W2|2|Blinded 3 save;Hypnotic Pattern|W2|2|Stunned 2 save;Improved Phantasmal Force|W2|2|;Invisibility|W2|2|;Knock|W2|1|;Levitate|W2|2|;Melf's Acid Arrow|W2|2|atk 2d4;Mirror Image|W2|2|;Scare|W2|2|Afraid 3 save;Stinking Cloud|W2|2|Stunned 3 save;Web|W2|2|Held {2L} save;Blink|W3|1|;Dispel Magic|W3|3|;Fireball|W3|3|dmg {L10}d6 half;Fly|W3|3|;Haste|W3|3|Hasted {L};Hold Person|W3|3|Held {2L} save;Lightning Bolt|W3|3|dmg {L10}d6 half;Slow|W3|3|Slowed {L} save;Spectral Force|W3|3|;Suggestion|W3|3|Charmed save;Vampiric Touch|W3|3|atk {H}d6;Charm Monster|W4|4|Charmed save;Confusion|W4|4|Stunned {L} save;Dimension Door|W4|1|;Fear|W4|4|Afraid {L} save;Ice Storm|W4|4|dmg 3d10;Improved Invisibility|W4|4|;Phantasmal Killer|W4|4|;Polymorph Other|W4|4|;Stoneskin|W4|1|;Cone of Cold|W5|5|dmg {L10}d4+{L10} half;Hold Monster|W5|5|Held {L} save;Teleport|W5|2|;Bless|P1|10|Blessed 6;Command|P1|1|Prone 1;Cure Light Wounds|P1|5|heal 1d8;Detect Evil|P1|10|;Detect Magic|P1|10|;Entangle|P1|4|Held 10 save;Faerie Fire|P1|4|;Light|P1|4|Blinded save;Magical Stone|P1|4|;Protection from Evil|P1|4|;Remove Fear|P1|1|cure Afraid;Sanctuary|P1|4|;Aid|P2|5|Blessed 6;Barkskin|P2|5|;Chant|P2|10|Blessed 6;Flame Blade|P2|4|atk 1d4+4;Hold Person|P2|5|Held {2L} save;Resist Fire|P2|5|;Silence 15' Radius|P2|5|;Slow Poison|P2|1|cure Poisoned;Spiritual Hammer|P2|5|atk 1d4+1;Animate Dead|P3|10|;Cure Blindness or Deafness|P3|10|cure Blinded;Cure Disease|P3|10|;Dispel Magic|P3|6|;Prayer|P3|6|Blessed {L};Remove Curse|P3|6|;Cure Serious Wounds|P4|7|heal 2d8+1;Free Action|P4|7|cure Held;Neutralize Poison|P4|7|cure Poisoned;Cure Critical Wounds|P5|8|heal 3d8+3;Flame Strike|P5|8|dmg 6d8 half;Raise Dead|P5|10|`;
+// Paladins and rangers cast as priests of a lower level, up to 9
+export const casterLevel = (u, book) => Math.max(1, ...(u.cls || []).filter(c => SLOT[c.c]?.[0] === book).map(c => (c.c === 'Paladin' ? Math.min(9, c.l - 8) : c.c === 'Ranger' ? Math.min(9, c.l - 7) : c.l)));
+// Effects: Effects: heal X, dmg X, atk X, or a condition with its rounds; save = negates, half = halves.
 export function readFx(s) {                          // "dmg 3d6 half" → {k:'dmg',x:'3d6',sv:'half'}
   const w = String(s || '').trim().split(/\s+/).filter(Boolean); if (!w.length) return { k: '' };
   const sv = ['save', 'half'].includes(w.at(-1)) ? w.pop() : '';
   if (['heal', 'dmg', 'atk', 'cure'].includes(w[0])) return { k: w[0], x: w.slice(1).join(' '), sv };
   return { k: 'cond', x: w[0], r: w[1] || '', sv };
 }
-export const SPELLS = BOOK.split(';').map(l => { const [n, b, ct, fx] = l.split('|'); return { n, c: b[0], l: +b[1], ct: +ct, fx: readFx(fx) }; });
-export const findSpell = (n, c) => { const k = s => s.toLowerCase().replace(/[^a-z]/g, ''); return SPELLS.find(s => k(s.n) === k(n) && s.c === c) || SPELLS.find(s => k(s.n) === k(n)); };
-// What each spell does, in our own words, for the tooltips
-const ABOUT = new Map(`Armor|A magic field gives the target AC 6. It ends after 8 points of damage plus 1 per caster level.
-Burning Hands|A fan of flame from your fingertips burns everyone within 5 feet in front of you.
-Charm Person|One person sees you as a trusted friend. They won't obey orders that would clearly get them killed.
-Chill Touch|Your glowing hand drains life. A touch hurts and can cost the victim a point of Strength.
-Color Spray|A fan of clashing colors stuns, blinds or knocks out up to six creatures in front of you.
-Detect Magic|You see the glow of magic in front of you, and whether it is faint or strong.
-Enlarge|One creature or object grows by 10% per caster level. Reversed, it shrinks.
-Feather Fall|Falling creatures or objects drift down slowly and land unharmed. Fast enough to cast while falling.
-Grease|Covers a 10-foot square in slippery grease. Anyone in it who fails a save slips and falls.
-Light|Makes a 20-foot globe of light that you place on a spot or object. Cast at the eyes, it blinds.
-Magic Missile|Darts of force that never miss. You get one more dart every two levels, up to five.
-Phantasmal Force|A silent, moving picture of anything you can imagine. It lasts while you concentrate.
-Shield|An invisible barrier in front of you: AC 2 against thrown weapons, 3 against missiles, 4 against the rest. Stops magic missiles.
-Shocking Grasp|Your hand carries an electric charge that goes off on the next creature you touch.
-Sleep|Puts 2d4 Hit Dice of weak creatures to sleep, with no save. Creatures above 4+3 Hit Dice are immune.
-Spider Climb|The target climbs walls and hangs from ceilings, with bare hands and feet.
-Blindness|The victim sees only a grey haze until you end it or it is dispelled.
-Blur|Your outline wavers. The first attack against you is at -4, and later ones at -2.
-Detect Invisibility|You see invisible, hidden, astral and ethereal things in the direction you look.
-Flaming Sphere|A rolling ball of fire you steer up to 30 feet a round. It burns whatever it touches.
-Fog Cloud|A bank of fog that blocks sight. You can shape it to look like a deadly gas cloud.
-Glitterdust|Golden dust covers an area. It blinds creatures and makes invisible ones show up.
-Hypnotic Pattern|Twisting colors hold up to 24 Hit Dice of creatures spellbound while they watch.
-Improved Phantasmal Force|Like Phantasmal Force, but with small sounds, and it lasts 2 rounds after you stop concentrating.
-Invisibility|The target vanishes from sight until it attacks, you end it, or a day passes.
-Knock|Opens one stuck, locked, barred or magically held door, chest or shackle.
-Levitate|Moves you, another creature or an object straight up or down, up to 20 feet a round.
-Melf's Acid Arrow|A magic arrow of acid that keeps burning in later rounds. It lasts longer at higher levels.
-Mirror Image|Makes several copies of you that move as you do. A hit on a copy destroys it, not you.
-Scare|Creatures below 6 Hit Dice or level 6 tremble with fear and fight badly.
-Stinking Cloud|A 20-foot cloud of sickening gas. Anyone inside who fails a save can't act.
-Web|Sticky strands fill an area and trap everyone in it. The strands burn easily.
-Blink|You jump at random to a spot 10 feet away each round, which makes you hard to hit.
-Dispel Magic|Tries to end spells and magic effects in an area. Stronger casters are harder to undo.
-Fireball|A burst of flame with a 20-foot radius. It fills the space it goes off in, so mind your friends.
-Fly|The target flies at speed 18. How long it lasts is partly a DM secret.
-Haste|Friends move and attack at double speed. Each one ages a year.
-Hold Person|Freezes one to four people in place. They can see and hear, but can't move or speak.
-Lightning Bolt|A bolt of lightning hits everyone in its path. It bounces back off solid walls.
-Slow|Creatures move and attack at half speed, with -4 to hit and 4 worse armor class.
-Spectral Force|A full illusion with sound, smell and heat. It lasts 3 rounds after you stop concentrating.
-Suggestion|One creature follows a reasonable-sounding course of action that you put in a sentence or two.
-Vampiric Touch|Your touch drains hit points from the victim and lends them to you for an hour.
-Charm Monster|Like Charm Person, but it works on any living creature, or on several weak ones.
-Confusion|Creatures act at random each round: wander off, stand still, or attack whoever is closest.
-Dimension Door|You step at once to a spot up to 30 yards away per caster level.
-Fear|A cone of terror. Those who fail a save run away and may drop what they hold.
-Ice Storm|Great hailstones pound a 20-foot radius, with no save. Or choose sleet that blinds and makes the ground slippery.
-Improved Invisibility|Like Invisibility, but the target can attack without appearing. Attacks against it are at -4.
-Phantasmal Killer|The victim's worst nightmare, seen only by them. If they fail to disbelieve it and it hits, they die.
-Polymorph Other|Turns a creature into another kind for good. The change itself can kill, and the mind may change too.
-Stoneskin|Skin like stone ignores the next 1d4 attacks, plus one for every two caster levels.
-Cone of Cold|A blast of deadly cold spreads from your hand, 5 feet long per caster level.
-Hold Monster|Like Hold Person, but it works on one to four living creatures of any kind.
-Teleport|Takes you at once to a place you know. If you don't know it well, you may land too high or too low.
-Bless|Friends not yet in melee get +1 to attack rolls and to morale.
-Command|One creature obeys a single word, such as halt, flee or drop, for one round.
-Cure Light Wounds|Your touch heals a living creature. Reversed, it causes the same wounds.
-Detect Evil|You sense evil coming from creatures, objects or places in a path in front of you.
-Entangle|Plants in an area wrap around everyone there and hold them. Needs plants nearby.
-Faerie Fire|A pale glow outlines creatures. Attacks against them get +2 in the dark, or +1 in twilight.
-Magical Stone|Up to three pebbles become magic. Each hits for 1d4, or 2d4 against undead.
-Protection from Evil|Evil attackers get -2 to hit the target, who gets +2 to saves. Summoned creatures can't touch them.
-Remove Fear|Gives courage: +4 to saves against fear, and a new save for someone already afraid.
-Sanctuary|Enemies must save to attack the target directly. It ends if the target attacks.
-Aid|Like Bless for one creature, plus 1d8 extra hit points while it lasts.
-Barkskin|Skin turns tough as bark: AC 6, and 1 better for every four caster levels.
-Chant|While you keep chanting, your side gets +1 to attacks, damage and saves, and enemies get -1.
-Flame Blade|A blade of fire appears in your hand. It does more to undead, and to things that burn easily.
-Resist Fire|The target ignores normal heat, gets +3 to saves against fire, and takes half damage from it.
-Silence 15' Radius|No sound at all within 15 feet. Nobody inside can speak or cast spells that need words.
-Slow Poison|Holds back a poison for hours, giving time to find a cure.
-Spiritual Hammer|A hammer of force strikes where you point it while you concentrate. Counts as a magic weapon.
-Animate Dead|Raises bones or bodies as skeletons or zombies that obey simple orders.
-Cure Blindness or Deafness|Your touch cures most blindness or deafness. It can't replace lost eyes or ears.
-Cure Disease|Your touch cures most diseases. It doesn't stop the person catching them again.
-Prayer|Your side gets +1 to attacks, damage and saves, and enemies get -1. No need to keep going, unlike Chant.
-Remove Curse|Lifts a curse from a person, or frees them from a cursed item. The item stays cursed.
-Cure Serious Wounds|A stronger healing touch. Reversed, it causes the same wounds.
-Free Action|The target moves and fights normally under water and against webs, slow and hold spells.
-Neutralize Poison|Makes the poison in a creature or object harmless.
-Cure Critical Wounds|A powerful healing touch. Reversed, it causes the same wounds.
-Flame Strike|A column of fire roars down from the sky onto one spot.
-Raise Dead|Brings a dead human, dwarf, halfling, gnome or half-elf back, if their body survives the shock. They wake weak.`.split('\n').map(l => l.split('|')));
-export const about = p => p.d || ABOUT.get(findSpell(p.n, p.c)?.n) || '';
+const squash = s => String(s).toLowerCase().replace(/[^a-z]/g, '');
+let shelf = ''; export const SPELLS = [];
+for (const l of SPELL_TEXT.split('\n')) {
+  if (l[0] === '#') { shelf = l; continue; }
+  const [n, , ct, d, fx, cts, r, du, a, sv, co, rev] = l.split('|');
+  SPELLS.push({ n, c: shelf[1], l: +shelf[2], ct: Math.min(+ct, 30), fx: readFx(fx), d, more: [`Range ${r}`, `lasts ${du}`, `area ${a}`, `save ${sv}`, cts && `casting time ${cts}`, co && co.replace(/(V|S|M)(?=.)/g, '$1, '), rev && 'reversible'].filter(Boolean).join('; ') + '.' });
+}
+const LOOK = new Map(SPELLS.map(s => [s.c + squash(s.n), s]));
+export const findSpell = (n, c) => LOOK.get(c + squash(n)) || LOOK.get('W' + squash(n)) || LOOK.get('P' + squash(n));
+export const about = p => { const s = findSpell(p.n, p.c); return p.d && p.d !== s?.d ? p.d : s ? `${s.d} ${s.more}` : ''; };
 export const spellSide = fx => ['heal', 'cure'].includes(fx.k) || ['Blessed', 'Hasted'].includes(fx.x) ? 'us' : fx.k ? 'foe' : '';
 export function fxText(fx, L) {
   const x = byLevel(fx.x, L), r = byLevel(fx.r, L), sv = fx.sv === 'half' ? ', half if they save' : fx.sv ? ', none if they save' : '';

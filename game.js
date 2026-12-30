@@ -12,8 +12,11 @@ export function blank() {
 
 // ---------- making and checking things ----------
 const arr = a => (Array.isArray(a) ? a : []);
-const weapon = w => ({ id: safeId(w.id) || uid('w'), n: clean(w.n) || 'Weapon', dice: clean(w.dice) || '1d6', spd: int(w.spd, 0, 30, 5), far: !!w.far, hit: int(w.hit, -20, 20, 0), dmg: int(w.dmg, -20, 30, 0) });
-const spell = s => ({ id: safeId(s.id) || uid('s'), n: clean(s.n) || 'Spell', c: s.c === 'P' ? 'P' : 'W', l: int(s.l, 1, 9, 1), ct: int(s.ct, 0, 99, 1), mem: int(s.mem, 0, 20, 1), used: int(s.used, 0, 20, 0), ...(s.d && { d: String(s.d).trim().slice(0, 200) }), fx: { k: ['heal', 'dmg', 'atk', 'cure', 'cond'].includes(s.fx?.k) ? s.fx.k : '', x: clean(s.fx?.x), r: clean(s.fx?.r), sv: ['save', 'half'].includes(s.fx?.sv) ? s.fx.sv : '' } });
+const weapon = w => ({ id: safeId(w.id) || uid('w'), n: clean(w.n) || 'Weapon', dice: clean(w.dice) || '1d6', spd: int(w.spd, 0, 30, 5), far: !!w.far, ...(w.far && w.thr && { thr: true }), hit: int(w.hit, -20, 20, 0), dmg: int(w.dmg, -20, 30, 0) });
+// Effects saved before the numbers were checked against the book are replaced, unless the DM had changed them
+const WAS = { 'Burning Hands': '1d3+{2L}|', 'Color Spray': 'Blinded|3', Glitterdust: 'Blinded|3', Scare: 'Afraid|3', 'Stinking Cloud': 'Stunned|3', Haste: 'Hasted|{L}', Slow: 'Slowed|{L}', 'Vampiric Touch': '{H}d6|', Confusion: 'Stunned|{L}', 'Cone of Cold': '{L10}d4+{L10}|', Aid: 'Blessed|6', 'Spiritual Hammer': '1d4+1|' };
+const spell = s => spellOf(WAS[s.n] && `${s.fx?.x}|${s.fx?.r || ''}` === WAS[s.n] ? { ...s, fx: R.findSpell(s.n, s.c).fx } : s);
+const spellOf = s => ({ id: safeId(s.id) || uid('s'), n: clean(s.n) || 'Spell', c: s.c === 'P' ? 'P' : 'W', l: int(s.l, 1, 9, 1), ct: int(s.ct, 0, 99, 1), mem: int(s.mem, 0, 20, 1), used: int(s.used, 0, 20, 0), ...(s.d && { d: String(s.d).trim().slice(0, 200) }), fx: { k: ['heal', 'dmg', 'atk', 'cure', 'cond'].includes(s.fx?.k) ? s.fx.k : '', x: clean(s.fx?.x), r: clean(s.fx?.r), sv: ['save', 'half'].includes(s.fx?.sv) ? s.fx.sv : '' } });
 // a: the score it uses ('' = no roll). m: change to that score. s: slots spent on it
 const prof = p => ({ n: clean(p.n) || 'Proficiency', a: R.AB.some(x => x[0] === p.a) ? p.a : '', m: int(p.m, -20, 20, 0), s: int(p.s, 0, 20, 1) });
 const item = i => ({ id: safeId(i.id) || uid('i'), n: clean(i.n) || 'Item', q: int(i.q, 1, 99999, 1), w: Math.max(0, num(i.w)), note: clean(i.note) });
@@ -72,8 +75,8 @@ export const helpless = u => u.cond.find(c => R.HELPLESS.includes(c.n));
 export const condText = u => u.cond.map(c => c.n + (c.left ? ` (${c.left})` : '')).join(', ');
 export const word = u => { const p = u.hp / u.max; return p <= 0 ? 'Down' : p < .25 ? 'Nearly dead' : p < .5 ? 'Badly hurt' : p < .75 ? 'Hurt' : p < 1 ? 'Scratched' : 'Unhurt'; };
 export const wielded = u => u.weps.find(w => w.id === u.w) || u.weps[0];
-export const hitMod = (u, w) => w.hit + (u.ab ? (w.far ? R.dexHit(u.ab.dex) : R.strHit(u)) : 0);
-export const dmgMod = (u, w) => w.dmg + (u.ab && !w.far ? R.strDmg(u) : 0);
+export const hitMod = (u, w) => w.hit + (u.ab ? (w.far ? R.dexHit(u.ab.dex) : 0) + (w.far && !w.thr ? 0 : R.strHit(u)) : 0); // thrown weapons use Strength and Dexterity
+export const dmgMod = (u, w) => w.dmg + (u.ab && (!w.far || w.thr) ? R.strDmg(u) : 0);
 export const dmgText = (u, w) => w.dice.split('/').map(d => { const m = d.match(/^(.*?)([+-]\d+)?$/), k = num(m[2]) + dmgMod(u, w); return m[1] + (k ? sg(k) : ''); }).join(' / ');
 export const pcs = () => S.units.filter(u => u.kind === 'pc');
 
