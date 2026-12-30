@@ -934,7 +934,11 @@ function quick(c, level = RULES.lv, pick2 = '', dice = null) {
   const mins = { ...CLS[c].min }; if (c === 'Specialist') mins[SCHOOLS[S.sch][2]] = Math.max(mins[SCHOOLS[S.sch][2]] || 0, SCHOOLS[S.sch][3]);
   const ok = () => !reqOk().length && Object.entries(mins).every(([k, v]) => score(k) >= v);
   if (dice) S.ab = arrange(dice, c); else for (let i = 0; i < 300; i++) { S.ab = arrange(Array.from({ length: 6 }, RULES.roll === 3 ? roll3 : roll4), c); if (ok()) break; }
-  if (dice && !ok()) return false;
+  if (dice && !ok()) {   // the usual order fails: try every way to place the numbers, high ones first where the class wants them
+    const o = q.o.split(' '); let best = null, top = -1;
+    const place = (i, left, m) => { if (i > 5) { S.ab = m; if (top < m.w && ok()) { top = m.w; best = m; } return; } left.forEach((n, j) => { if (left.indexOf(n) === j) place(i + 1, left.filter((_, x) => x !== j), { ...m, [o[i]]: n, w: m.w + n * (6 - i) }); }); };
+    place(0, dice, { w: 0 }); if (!best) return false; delete best.w; S.ab = best;
+  }
   if (!ok()) AB.forEach(([k], i) => { const [a, b] = race().req[i]; S.ab[k] = Math.max(a, Math.min(b, Math.max(S.ab[k], (mins[k] || 0) - (race().adj[k] || 0)))); });
   S.pct = die(100); person(); S.align = c === 'Paladin' ? 'Lawful good' : c === 'Druid' ? 'True neutral' : 'Neutral good'; S.gold = startGold(); rollDice();
   let n = wpSlots(); for (const w of q.w) if (n > 0) { S.wp[w] = 1; n--; } if (q.sp && n > 0) { S.wp[q.sp] = 2; }
@@ -950,10 +954,16 @@ const throwDice = x => { const [, n, s] = x.match(/(\d+)d(\d+)/); let t = 0; for
 function person() { const b = BODY[S.race], w = S.bio.sex === 'Female' ? 1 : S.bio.sex === 'Male' ? 0 : die(2) - 1; S.bio.sex ||= ['Male', 'Female'][w]; if (b) { const h = b[w] + throwDice(b[2]); S.bio.ht = `${Math.floor(h / 12)}'${h % 12}"`; S.bio.wt = b[3 + w] + throwDice(b[5]) + ' lb'; S.bio.age = String(b[6] + throwDice(b[7])); } else S.bio.ht = S.bio.wt = S.bio.age = ''; trade(); }
 function trade() { const one = () => { const r = die(85); return TRADES.find(t => r <= t[0])[1]; }; S.bio.trade = die(100) > 85 ? [...new Set([one(), one()].filter(t => !/^No/.test(t)))].join(' and ') || 'No special trade' : one(); }
 function surprise() { const c = Object.keys(CLS), all = Object.keys(RACES).filter(r => RULES.sj || !RACES[r].sj); for (let i = 0; i < 80; i++) { const k = any(c), r = any(all); S.race = r; if ((!CLS[k].race || CLS[k].race.includes(r)) && (k !== 'Specialist' || ['Human', 'Gnome'].includes(r)) && (RACES[r].lim ? k === 'Specialist' ? r === 'Gnome' : RACES[r].lim[k] : 1)) { quick(k, RULES.lv, r); return; } } quick('Fighter'); }
-function fitDice(dice) {   // the class that uses these six numbers best
-  const rank = Object.keys(CLS).map(c => { const d = arrange(dice, c); return [c, CLS[c].pr.reduce((a, k) => a + d[k], 0) / CLS[c].pr.length + Object.keys(CLS[c].min).length * .9 + Math.random()]; }).sort((a, b) => b[1] - a[1]);
-  for (const [c] of rank) for (const r of [...QUICK[c].r.filter(x => RULES.sj || !RACES[x].sj), 'Human'].sort(() => Math.random() - .5)) if (quick(c, RULES.lv, r, dice)) return true; return false;
+// Every class these six numbers can play, best fit first, each as a ready character
+function fits(dice) {
+  const keep2 = S, out = [], rank = Object.keys(CLS).map(c => { const d = arrange(dice, c); return [c, CLS[c].pr.reduce((a, k) => a + d[k], 0) / CLS[c].pr.length + Object.keys(CLS[c].min).length * .9]; }).sort((a, b) => b[1] - a[1]);
+  for (const [c] of rank) for (const r of [...QUICK[c].r.filter(x => RULES.sj || !RACES[x].sj), 'Human'].sort(() => Math.random() - .5)) { S = blank(); if (quick(c, RULES.lv, r, dice)) { out.push([c, S]); break; } }
+  S = keep2; return out;
 }
+function rollFits() { let d, l; for (let i = 0; i < 30; i++) { d = Array.from({ length: 6 }, RULES.roll === 3 ? roll3 : roll4).sort((a, b) => b - a); l = fits(d); if (l.length) break; } ui.fit = { d, l, code: rulesCode() }; }
+const fitPanel = () => { const f = ui.fit; if (!f || f.code !== rulesCode()) return ''; const no = Object.keys(CLS).filter(c => !f.l.some(x => x[0] === c)), nm = c => (c === 'Specialist' ? 'Illusionist' : c), now = S;
+  const cards = f.l.map(([c, s], i) => { S = s; const t = QUICK[c].o.split(' ').slice(0, 3).map(k => `${AB.find(x => x[0] === k)[1]} ${score(k)}`).join(', '); return btn('take', c, `<strong>${nm(c)}</strong><span>${esc(s.race)}. ${t}</span>${i ? '' : '<span class="good">Best fit</span>'}`, 'card'); }).join(''); S = now;
+  return `<section class="sec" id="fitbox"><div class="row"><h2>You rolled ${f.d.join(', ')}</h2><span class="sp"></span>${btn('fit', '', 'Roll again')}</div><p class="dim gap">Choose a class for these numbers. Best fit first, with your highest scores where that class needs them.</p><div class="cards">${cards}</div>${no.length ? `<p class="dim gap">These numbers are too low for: ${no.map(nm).join(', ')}.</p>` : ''}</section>`; };
 function startGold() { const g = S.cls.map(c => CLS[c.c].g); const d = (n, s) => { let t = 0; for (let i = 0; i < n; i++) t += die(s); return t; }; return 10 * (g.includes('war') ? d(5, 4) : g.includes('pri') ? d(3, 6) : g.includes('rog') ? d(2, 6) : d(1, 4) + 1); }
 function spread() { if (!sneak()) return; S.ts = S.ts.map(() => 0); let n = tsPool(), go = true; const order = has('Thief') ? [2, 1, 3, 4, 6, 5, 0, 7] : [6, 0, 5, 7]; while (n > 0 && go) { go = false; for (const i of order) { const r = tsRow(i), k = Math.min(5, n); if (n > 0 && S.ts[i] + k <= tsCap() && (!r || r.no || r.v < 95)) { S.ts[i] += k; n -= k; go = true; } } } }
 function fillSpells() {
@@ -979,7 +989,7 @@ function gives(k) {
 const RARE = /pike|Bardiche|corbin|guisarme|voulge|auchard|Glaive|Lucern|fork|Partisan|Ranseur|Spetum|Voulge|catcher|Lance|Khopesh|Harpoon|Blowgun|Arquebus|Wheel lock|Scourge|Whip|pick|Staff sling/;
 const canList = () => { const l = WEAPONS.filter(w => PNAME(w.n) === w.n && !w.o && canUse(w.n)).map(w => w.n), full = WEAPONS.filter(w => PNAME(w.n) === w.n && !w.o).length, a = ARMOR.filter(x => x[0] !== 'No armor' && !armorWhy(x[0])).map(x => x[0].toLowerCase()); return [l.length >= full - 2 ? 'any weapon' : small() && war() ? 'any weapon except large ones' : l.join(', ').toLowerCase(), race().bare ? 'none, your shell protects you' : a.length >= 15 ? 'any armor' : a.join(', ') || 'none', has('Bard') || S.cls.every(c => ['Thief', 'Mage', 'Specialist'].includes(c.c)) ? 'none' : has('Druid') ? 'wooden ones' : 'any']; };
 const view = {
-  Start: () => `<h1>Make a character</h1><div class="cards"><button data-a="begin" class="card go"><strong>Step by step</strong><span>Roll your scores and choose everything yourself.</span></button><button data-a="fit" class="card"><strong>Roll, then fit</strong><span>Rolls six scores and finds the class that suits them best.</span></button><button data-a="surprise" class="card"><strong>Surprise me</strong><span>A complete character of any race and class.</span></button></div>
+  Start: () => `<div class="row"><h1>Make a character</h1><span class="sp"></span>${S.name.trim() ? btn('go', 'Finish', `Carry on with ${esc(S.name)}`) : ''}</div><div class="cards"><button data-a="begin" class="card go"><strong>Step by step</strong><span>Roll your scores and choose everything yourself.</span></button><button data-a="fit" class="card"><strong>Roll, then pick a class</strong><span>See your six numbers and which classes they can play.</span></button><button data-a="surprise" class="card"><strong>Surprise me</strong><span>Everything is random, race and class too.</span></button></div>${fitPanel()}
     <h2 class="sec">Or pick a class</h2><p class="dim gap">You get a complete level ${RULES.lv} character with race, proficiencies, gear and spells. Change anything afterwards.</p><div class="row gap">${Object.keys(CLS).map(c => btn('quick', c, c === 'Specialist' ? 'Illusionist' : c)).join('')}</div>
     <h2 class="sec">Rules for your group</h2><p class="dim gap" style="max-width:62ch">These apply to every new character here.${window.claude ? '' : ' A DM can set them once and send the link to the players.'}</p>
     <div class="form"><label>Characters start at level<input id="f-rule.lv" data-f="rule.lv" type="number" min="1" max="20" value="${RULES.lv}"></label>${pick('Hit points', 'rule.hp', RULES.hp, [['avg', 'Average'], ['max', 'Highest'], ['roll', 'Rolled']])}${pick('Scores', 'rule.roll', RULES.roll, [[4, '4d6, drop the lowest'], [3, '3d6']])}</div>
@@ -1072,7 +1082,7 @@ async function saveFile() {
 }
 const two = v => { const i = v.lastIndexOf('|'); return [v.slice(0, i), +v.slice(i + 1)]; };
 const done = () => { step = 'Finish'; ui.list = ui.sheet = false; scrollTo(0, 0); say('A complete character. Change anything you like.'); }, act = {
-  begin: () => { S = fresh(); for (const [k] of AB) S.ab[k] = RULES.roll === 3 ? roll3() : roll4(); S.pct = die(100); S.cls[0].l = RULES.lv; S.cls[0].xp = need('Fighter', RULES.lv); fixClass(); step = 'Scores'; scrollTo(0, 0); }, surprise: () => { S = fresh(); surprise(); done(); }, fit: () => { S = fresh(); for (let i = 0; i < 20; i++) if (fitDice(Array.from({ length: 6 }, RULES.roll === 3 ? roll3 : roll4))) break; done(); },
+  begin: () => { S = fresh(); for (const [k] of AB) S.ab[k] = RULES.roll === 3 ? roll3() : roll4(); S.pct = die(100); S.cls[0].l = RULES.lv; S.cls[0].xp = need('Fighter', RULES.lv); fixClass(); step = 'Scores'; scrollTo(0, 0); }, surprise: () => { S = fresh(); surprise(); done(); }, fit: () => { rollFits(); setTimeout(() => $('#fitbox')?.scrollIntoView({ block: 'nearest' })); }, take: c => { const s = ui.fit.l.find(x => x[0] === c)[1], id = fresh().id; S = tidy(s); S.id = id; ui.fit = null; done(); },
   link: () => { const u = location.href.split('#')[0] + '#' + rulesCode(); navigator.clipboard.writeText(u).then(() => say('Copied. Send it to your players.'), () => say(u)); }, print: () => { let p = $('#paper'); if (!p) { p = document.createElement('div'); p.id = 'paper'; document.body.append(p); } p.innerHTML = paper(); print(); }, rare: () => { ui.rare = !ui.rare; }, brief: () => { ui.brief = !ui.brief; }, person: () => { S.bio.sex ||= any(['Male', 'Female']); person(); }, thrown: v => { S.weps[+v].t = !S.weps[+v].t; },
   rnd: v => { const l0 = S.cls[0].l; if (v === 'Race') { const l = Object.keys(RACES).filter(x => (RULES.sj || !RACES[x].sj) && !reqOk(x).length); if (l.length) act.race(any(l)); } else if (v === 'Class') { const l = Object.keys(CLS).filter(c => !why(c).length); if (l.length) act.cls(any(l)); else say('No class fits these scores and this race.'); }
     else if (v === 'Gear') { const q = QUICK[S.cls[0].c]; S.weps = []; S.bag = []; S.gear = { a: 'No armor', am: 0, s: 'No shield', sm: 0, x: 0 }; const go = (f, u) => { f(); if (left() < 0 || load().i > 2) { u(); return false; } return true; }; for (const w of (Object.keys(S.wp).length ? Object.keys(S.wp) : q.w).filter(canUse).slice(0, 3)) go(() => S.weps.push({ n: w, m: 0 }), () => S.weps.pop()); for (const a of q.a) if (!armorWhy(a) && go(() => { S.gear.a = a; }, () => { S.gear.a = 'No armor'; })) break; if (q.s && canList()[2] !== 'none') go(() => { S.gear.s = q.s; }, () => { S.gear.s = 'No shield'; }); for (const n of [...(q.i || []), 'Backpack', 'Rations, standard, one week', 'Wineskin', 'Rope, hemp, 50 feet', ...(S.weps.some(w => weapon(w.n).k === 'b') ? ['Arrows, flight, 12', 'Quiver'] : []), ...(S.weps.some(w => weapon(w.n).k === 's') ? ['Sling bullet'] : [])]) go(() => S.bag.push({ n, q: n === 'Sling bullet' ? 10 : 1 }), () => S.bag.pop()); }
@@ -1108,10 +1118,10 @@ $('#file').addEventListener('change', async e => {
 function start(d) {
   try { if (!readRules(location.hash)) readRules(localStorage.getItem(RKEY) || ''); else { localStorage.setItem(RKEY, rulesCode()); say('Your DM’s rules are set for new characters.'); }
     const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s?.list)) { list = s.list.map(tidy); const c = list.find(x => x.id === s.cur); if (c) S = tidy(c); } } catch { /* nothing kept */ }
-  if (d?.S) { S = tidy(d.S); if (STEPS.includes(d.step)) step = d.step; } else if (!list.length) quick('Fighter');
+  if (d?.S) { S = tidy(d.S); } else if (!list.length) quick('Fighter');
   draw();
 }
-window.claude?.hot?.snapshot?.(() => ({ S, step }));
+window.claude?.hot?.snapshot?.(() => ({ S }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 
 }
