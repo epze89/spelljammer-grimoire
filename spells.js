@@ -1,5 +1,5 @@
-// Every spell in the Player’s Handbook. The descriptions are in our own words.
-// #book+level, then: name | schools or spheres | casting time | what it does | effect | casting time as written | range | duration | area | saving throw | components | r = reversible
+// Every spell in the Player’s Handbook, and the Spelljammer ones from Adventures in Space. The descriptions are in our own words.
+// #book+level, then: name | schools or spheres | casting time | what it does | effect | casting time as written | range | duration | area | saving throw | components | r = reversible | s = Spelljammer
 export const SPELL_TEXT = `#W1
 Affect Normal Fires|T|1|Makes a small fire flare up or die down.|||5 yds./level|2 rds./level|10-ft. radius|None|VSM
 Alarm|AV|10|Wards an area and rings when a creature enters it.||1 rd.|10 yds.|4 hrs. + ½ hr./level|Up to 20-ft. cube|None|VSM
@@ -72,6 +72,7 @@ Know Alignment|D|10|You read a creature's alignment from its aura.||1 rd.|10 yds
 Leomund's Trap|I|99|Makes a harmless object look trapped.||3 rds.|Touch|Permanent|Object touched|None|VSM
 Levitate|T|2|Moves you, another creature or an object straight up or down, up to 20 feet a round.|||20 yds./level|1 turn/level|1 creature or object|negates|VSM
 Locate Object|D|2|Shows the direction to an object you know, if it is near.|||0|1 rd./level|20 yds./level|None|VSM|r
+Locate Portal|D|99|Points to the nearest portal in a crystal shell, with its direction and distance. Cast within 100 yards of the shell.||1 turn|Special|1 rd.|Special|None|VSM||s
 Magic Mouth|T|2|A mouth appears and speaks your message when triggered.|||10 yds.|Special|1 object|None|VSM
 Melf's Acid Arrow|C|2|A magic arrow of acid that keeps burning in later rounds. It lasts longer at higher levels.|atk 2d4||180 yds.|Special|1 target|Special|VSM
 Mirror Image|I|2|Makes several copies of you that move as you do. A hit on a copy destroys it, not you.|||0|3 rds./level|6-ft. radius|None|VS
@@ -92,10 +93,12 @@ Whispering Wind|T|2|Sends a short message or sound to a distant place you know.|
 Wizard Lock|T|2|Locks a door or chest. Only you pass freely.|||Touch|Permanent|30 sq. ft./level|None|VS
 #W3
 Blink|T|1|You jump at random to a spot 10 feet away each round, which makes you hard to hit.|||0|1 rd./level|The caster|None|VS
+Chill Fire|T|2|Tames the phlogiston around you, so fire there does only its normal damage instead of exploding.|||10 yds.|1 turn/level|40-yd. radius|None|VSM||s
 Clairaudience|D|3|You hear what happens in a place you know.|||Unlimited|1 rd./level|60-ft. radius|None|VSM
 Clairvoyance|D|3|You see what happens in a place you know.|||Unlimited|1 rd./level|Line of sight|None|VSM
 Delude|T|3|Your aura shows the alignment of someone nearby.|||0|1 turn/level|30-ft. radius|negates|VS
 Dispel Magic|A|3|Tries to end spells and magic effects in an area. Stronger casters are harder to undo.|||120 yds.|Instantaneous|30-ft. cube|None|VS
+Enhance Rating|T|3|A ship moves 1 to 2 ship rating faster while the person on its helm is under this spell. Reversed, it slows the ship.|||10 yds.|1d4 rds. + 1 rd./level|1 person using a helm|None or negates|VSM|r|s
 Explosive Runes|T|3|Writing that explodes when somebody else reads it.|||Touch|Special|10-ft. radius|None or half|VS
 Feign Death|N|1|The target seems dead, and feels no harm while it lasts.|||Touch|1 hr. + 1 turn/level|Creature touched|None|VS
 Fireball|V|3|A burst of flame with a 20-foot radius: 1d6 per level, up to 10d6. It fills the space it goes off in, so mind your friends.|dmg {L10}d6 half||10 yds. + 10 yds./level|Instantaneous|20-ft. radius|half|VSM
@@ -182,11 +185,13 @@ Cloudkill|V|5|A rolling cloud of poison that kills weak creatures outright.|||10
 Cone of Cold|V|5|A cone of deadly cold, 5 feet long per level, does 1d4+1 per level.|dmg {L}d4+{L} half||0|Instantaneous|Special|half|VSM
 Conjure Elemental|C|99|Calls a powerful elemental that you must control.||1 turn|60 yds.|1 turn/level|Special|None|VSM
 Contact Other Plane|D|99|You ask questions of a being far away. It can harm your mind.||1 turn|0|Special|Special|None|V
+Create Portal|T|5|Opens a hole in a crystal shell, 100 feet in radius, for ships to pass. Cast within 100 yards of the shell.|||100 yds.|2d6 turns|100-ft. radius of shell|None|VSM||s
 Demishadow Monsters|I|5|Like Shadow Monsters, but stronger and more real.|||30 yds.|1 rd./level|20-ft. cube|Special|VS
 Dismissal|A|10|Sends a creature back to the plane it came from.||1 rd.|10 yds.|Permanent|1 creature|negates|VSM
 Distance Distortion|T|5|With an earth elemental's help, an underground area becomes twice as long or half as long to cross.|||10 yds./level|2 turns/level|10-ft. cube/level|None|VSM
 Domination|E|5|You control a person's actions through a mental link.|||10 yds./level|Special|1 person|negates|VS
 Dream|IV|99|Sends a message into a sleeper's dream.||1 turn|Touch|Special|1 creature|None|VS|r
+Enhance Maneuverability|T|5|Makes a ship of up to 10 tons per level one maneuver class better. Reversed, one class worse.|||10 yds.|1d4 rds. + 1 rd./level|1 ship|None or negates|VSM|r|s
 Extension II|T|4|Makes a spell of level 1 to 4 last half again as long.|||0|Special|Special|None|V
 Fabricate|TE|99|Turns raw material into finished goods.||Special|5 yds./level|Permanent|1 cu. yd./level|None|VSM
 False Vision|D|5|Anyone who scries on you sees what you want.|||0|1d4 rds. + 1 rd./level|30-ft. radius|None|VSM
@@ -218,6 +223,7 @@ Chain Lightning|V|5|Lightning for 1d6 per level, up to 12d6, that jumps from tar
 Conjure Animals|C|6|Calls mammals that fight for you.|||Special|1 rd./level|30 yds. radius|None|VS
 Contingency|V|99|Stores a spell on you that goes off when a condition is met.||1 turn|0|1 day/level|The caster|None|VSM
 Control Weather|T|99|Changes the local weather for hours.||1 turn|0|4d6 hrs.|4d4 sq. mi.|None|VSM
+Create Minor Helm|E|99|Turns a chair into a minor helm for a ship of up to 2 tons per level.||1 turn/level|10 yds.|1 week/level|1 seat|None|VSM||s
 Death Fog|TV|6|Acid fog that kills plants and wounds more each round.|||30 yds.|1d4 rds. + 1/level|Two 10-ft. cubes/level|None|VSM
 Death Spell|N|6|Kills weak creatures in an area at once, with no save.|||10 yds./level|Instantaneous|30-ft. cube/level|None|VSM
 Demishadow Magic|I|6|Like Shadow Magic, but for spells up to level 5.|||60 yds. + 10 yds./level|Special|Special|Special|VS
@@ -257,6 +263,7 @@ Banishment|A|7|Forces creatures of other planes to go home.|||20 yds.|Instantane
 Bigby's Grasping Hand|V|7|A giant hand that holds or pushes an enemy.|||10 yds./level|1 rd./level|Special|None|VSM
 Charm Plants|E|99|Plants obey you.||1 turn|30 yds.|Permanent|10 × 30 ft.|negates|VSM
 Control Undead|N|10|Puts up to six undead under your command.||1 rd.|60 ft.|3d4 rds. + 1 rd./level|1d6 undead|Special|VSM
+Create Major Helm|E|99|Turns a chair into a major helm for a ship of up to 3 tons per level.||1 turn/level|10 yds.|1 day/level|1 seat|None|VSM||s
 Delayed Blast Fireball|V|7|A stronger fireball that can wait up to five rounds.|dmg {L10}d6+{L10} half||100 yds. + 10 yds./level|Special|20-ft. radius|half|VSM
 Drawmij's Instant Summons|C|1|Brings a prepared item straight to your hand.|||Infinite + special|Instantaneous|1 small object|None|VSM
 Duo-Dimension|T|7|You become flat, and vanish when seen from the side.|||0|3 rds. + 1 rd./level|The caster|None|VSM
@@ -326,6 +333,7 @@ Animal Friendship|n|99|A wild animal becomes your loyal companion.||1 hr.|10 yds
 Bless|a|10|Friends not yet in melee get +1 to attack rolls, morale and saves against fear. Reversed, it curses enemies.|Blessed 6|1 rd.|60 yds.|6 rds.|50-ft. cube|None|VSM|r
 Combine|a|10|Several priests join to lift one of them to a higher level.||1 rd.|Touch|Special|Circle of priests|None|VS
 Command|c|1|One creature obeys a single word, such as halt, flee or drop, for one round.|Prone 1||30 yds.|1 rd.|1 creature|None
+Create Air|e|99|Gives fresh air to one person per two levels. Reversed, it fouls the air around one target.||2 rds.|30 yds.|Permanent|1 person/2 levels|None|VSM|r|s
 Create Water|e|10|Makes four gallons of water per level.||1 rd.|30 yds.|Permanent|Up to 27 cu. ft.|None|VSM|r
 Cure Light Wounds|h|5|Your touch heals 1d8 points. Reversed, it wounds for 1d8.|heal 1d8||Touch|Permanent|Creature touched|None|VS|r
 Detect Evil|a|10|You sense evil coming from creatures, objects or places in a path in front of you.||1 rd.|0|1 turn + 5 rds./level|10 ft. × 120 yds.|None|VSM|r
@@ -352,7 +360,9 @@ Augury|d|99|Shows whether an action soon will bring good or ill.||2 rds.|0|Speci
 Barkskin|pt|5|Skin turns tough as bark: AC 6, and 1 better for every four caster levels.|||Touch|4 rds. + 1 rd./level|1 creature|None|VSM
 Chant|b|99|While you keep chanting, your side gets +1 to attacks, damage and saves, and enemies get -1.|Blessed 6|2 rds.|0|Time of chanting|30-ft. radius|None|VS
 Charm Person or Mammal|n|5|Like Charm Person, and it works on mammals too.|Charmed save||80 yds.|Special|1 person or mammal|negates|VS
+Contact Home Power|a|99|Lets you regain your spells for a week in a sphere where your god isn’t known. It doesn’t work in the phlogiston.||1 turn|Unlimited|1 week|The caster|None|VSM||s
 Detect Charm|d|10|Shows whether someone is charmed or controlled.||1 rd.|30 yds.|1 turn|1 creature/rd.|negates|VS|r
+Detect Powers|d|10|Cast outside a crystal shell, it tells whether your god, or one like it, is known inside.||1 rd.|240 yds.|1 turn|1 crystal shell|None|VSM||s
 Dust Devil|e|99|A small whirlwind that serves you and blows out flames.||2 rds.|30 yds.|2 rds./level|5 × 4 ft. cone|None|VS
 Enthrall|c|10|Holds a crowd's attention while you speak.||1 rd.|0|Special|90-ft. radius|negates|VS
 Find Traps|d|5|You see traps, magical or mechanical, in front of you.|||0|3 turns|10 ft. × 30 yds.|None|VS
@@ -428,6 +438,7 @@ Protection from Evil, 10' Radius|t|7|The first-level spell, for everyone near th
 Protection from Lightning|tw|7|Soaks up lightning damage for the target.|||Touch|Special|1 creature|None|VSM
 Reflecting Pool|d|99|Turns a pool into a scrying mirror.||2 hrs.|10 yds.|1 rd./level|Special|None|VSM
 Repel Insects|nt|10|Keeps insects ten feet away.||1 rd.|0|1 turn/level|10-ft. radius|None|VSM
+Softwood|p|10|Wraps people in living wood that keeps them asleep, safe and barely breathing while adrift in space.||1 rd.|Touch|Permanent, or 3 turns in open air|1 person/3 levels|negates|VSM||s
 Speak With Plants|p|99|You talk with plants and may ask small favors.||1 turn|0|1 rd./level|30-ft. radius|None|VSM
 Spell Immunity|t|10|The target is immune to one spell you know.||1 rd.|Touch|1 turn/level|1 creature|None|VSM
 Sticks to Snakes|p|7|Turns sticks into snakes that attack.|||30 yds.|2 rds./level|1d4 sticks + 1 stick/level in a 10-ft. cube|None|VSM|r
@@ -441,6 +452,7 @@ Atonement|a|99|Lifts the burden of a misdeed that wasn't willing.||1 turn|Touch|
 Commune|d|99|Your deity answers a few yes-or-no questions.||1 turn|0|Special|Special|None|VSM
 Commune With Nature|de|99|You learn about the land around you.||1 turn|0|Special|Special|None|VS
 Control Winds|w|8|Raises or calms the wind in a wide area.|||0|1 turn/level|40-ft./level radius|None|VS
+Create Minor Helm|c|99|Turns a chair into a minor helm for a ship of up to 2 tons per level. Without a chair it lasts days, not weeks.||1 turn/level|10 yds.|1 week/level|1 seat|None|VSM||s
 Cure Critical Wounds|h|8|Your touch heals 3d8+3 points. Reversed, it wounds for as much.|heal 3d8+3||Touch|Permanent|1 creature|None|VS|r
 Dispel Evil|tu|8|Sends summoned or enchanted evil creatures home.|||Touch|1 rd./level|1 creature|negates|VSM|r
 Flame Strike|b|8|A column of fire roars down from the sky onto one spot.|dmg 6d8 half||60 yds.|Instantaneous|5 ft. radius × 30 ft. column|half|VSM

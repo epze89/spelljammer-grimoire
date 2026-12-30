@@ -40,18 +40,24 @@ const side = v => (R.SIDES.some(x => x[0] === v) ? v : '');   // at: where this 
 export function shipOf(s) {
   if (!s) return null;
   const o = { id: safeId(s.id) || uid('v'), name: clean(s.name) || 'Ship', type: clean(s.type), at: side(s.at), sees: side(s.sees), tons: int(s.tons, 0, 9999, 20), max: int(s.max, 1, 9999, 20), ar: int(s.ar, -20, 20, 7), mc: R.MC.includes(s.mc) ? s.mc : 'D', sr: int(s.sr, 0, 20, 3), srAdj: int(s.srAdj, -20, 20, 0),
-    helm: ['Major', 'Minor', 'Fixed'].includes(s.helm) ? s.helm : 'Major', helmOk: s.helmOk !== false, div: { Major: int(s.div?.Major, 1, 20, 2), Minor: int(s.div?.Minor, 1, 20, 3) }, mcHit: int(s.mcHit, 0, 9, 0), pen: s.pen !== false,
+    helm: ['Major', 'Minor', 'Fixed'].includes(s.helm) ? s.helm : 'Major', helmOk: s.helmOk !== false, div: { Major: int(s.div?.Major, 1, 20, 2), Minor: int(s.div?.Minor, 1, 20, 3) }, mcHit: int(s.mcHit, 0, 9, 0), pen: s.pen !== false, saves: R.HULLS[s.saves] ? s.saves : 'thick', land: ['L', 'W', 'LW', ''].includes(s.land) ? s.land : '',
     crewMin: int(s.crewMin, 0, 9999, 0), crewMax: int(s.crewMax, 0, 9999, 0), crew: Object.fromEntries(R.CREW.map(([k]) => [k, int(s.crew?.[k], 0, 9999, 0)])), food: int(s.food, 0, 1e7, 0), foodGp: Math.max(0, num(s.foodGp, .5)), day: int(s.day, 1, 99999, 1),
     gp: Math.max(0, num(s.gp)), hold: int(s.hold, 0, 9999, 0), cargo: arr(s.cargo).slice(0, 200).map(item), jobs: {}, token: String(s.token || '').slice(0, 80), hidden: !!s.hidden,
-    issues: arr(s.issues).slice(0, 60).map(i => ({ id: safeId(i.id) || uid('x'), t: clean(i.t), k: clean(i.k), ok: !!i.ok })), guns: arr(s.guns).slice(0, 20).map(gun) };
+    issues: arr(s.issues).slice(0, 60).map(i => ({ id: safeId(i.id) || uid('x'), t: clean(i.t), k: clean(i.k), ok: !!i.ok, n: int(i.n, 0, 999, 0), till: int(i.till, 0, 1e6, 0) })), guns: arr(s.guns).slice(0, 40).map(gun) };
   o.hull = int(s.hull, 0, 9999, o.max);
   for (const [k, v] of Object.entries(s.jobs || {})) if (R.JOBS.some(j => j[0] === v) || o.guns.some(g => 'gun:' + g.id === v)) o.jobs[safeId(k)] = v;
   return o;
 }
-export const gun = g => ({ id: safeId(g.id) || uid('g'), n: clean(g.n) || 'Weapon', dmg: clean(g.dmg), crew: int(g.crew, 0, 99, 0), rof: int(g.rof, 1, 20, 1), th: int(g.th, 0, 25, 0), crit: int(g.crit, 2, 20, 20), arc: R.ARCS[g.arc] ? String(g.arc) : R.arcFrom(clean(g.n)), state: ['ok', 'damaged', 'destroyed'].includes(g.state) ? g.state : 'ok', ready: int(g.ready, 0, 1e6, 0) });
-export function hammership() {
-  const g = n => ({ ...R.GUNS.find(x => x.n === n) });
-  return shipOf({ name: 'The Hammership', type: 'Hammership', tons: 60, max: 60, ar: 6, mc: 'D', sr: 3, crewMin: 24, crewMax: 60, crew: { sailors: 24, officers: 2, gunners: 14 }, food: 400, hold: 30, guns: [g('Heavy catapult'), g('Heavy catapult'), g('Heavy ballista'), { n: 'Blunt ram' }] });
+export function gun(g) {
+  const p = R.GUNS.find(x => clean(g.n).toLowerCase().startsWith(x.n.toLowerCase())), k = p?.n.toLowerCase();
+  if (p && g.rng === undefined) { const old = R.OLDGUNS[k]; g = { ...g, per: p.per, rng: p.rng, ...(old !== undefined && int(g.th, 0, 25, 0) === old && { th: p.th }), ...(k === 'medium catapult' && g.dmg === '2d2' && { dmg: p.dmg }) }; } // saves from before 1.4
+  return { id: safeId(g.id) || uid('g'), n: clean(g.n) || 'Weapon', dmg: clean(g.dmg), per: clean(g.per), rng: int(g.rng, 0, 99, 0), crew: int(g.crew, 0, 99, 0), rof: int(g.rof, 1, 20, 1), th: int(g.th, 0, 25, 0), crit: int(g.crit, 0, 20, 20), arc: R.ARCS[g.arc] ? String(g.arc) : R.arcFrom(clean(g.n)), state: ['ok', 'damaged', 'destroyed'].includes(g.state) ? g.state : 'ok', ready: int(g.ready, 0, 1e6, 0) };
+}
+// A ship from the book's list. Enemies come crewed, with a 9th level helmsman, and hidden.
+export function newShip(type, name, foe) {
+  const t = R.SHIPS.find(x => x.name === type); if (!t) return shipOf({ name: name || 'Our ship', sr: 10, pen: false });
+  const hands = t.guns.reduce((n, g) => n + g.crew, 0), fixed = !isNaN(t.helm), sailors = t.crewMin, gunners = Math.min(hands, Math.max(0, foe ? t.crewMax - sailors : hands)), marines = foe ? Math.min(Math.round(t.tons / 5), Math.max(0, t.crewMax - sailors - gunners)) : 0;
+  return shipOf({ ...t, name: name || (foe ? t.name : 'The ' + t.name), type: t.name, crew: { sailors, gunners, marines }, pen: false, helm: foe || fixed ? 'Fixed' : t.helm === 'm' ? 'Minor' : 'Major', sr: fixed ? +t.helm : foe ? (t.helm === 'm' ? 3 : 4) + t.adj : 10, srAdj: foe || fixed ? 0 : t.adj, gp: 0, food: (sailors + gunners) * 10, hidden: !!foe });
 }
 // Any state from a file, the room or this browser passes through here
 export function tidy(d) {
@@ -166,19 +172,20 @@ export function endTurn() { if (S.act) S.done.push(S.act); return next(); }
 export function newRound() {
   S.round++; S.done = []; say(`Round ${S.round}.`);
   for (const u of S.units) for (const c of [...u.cond]) if (c.left && --c.left <= 0) { dropCond(u, c.n); const l = `${u.name} is no longer ${c.n.toLowerCase()}.`; say(l, secret(u) ? '' : l); }
-  for (const s of [S.ship, ...S.foes].filter(Boolean)) { const n = s.issues.filter(i => i.k === 'fire' && !i.ok).length; if (n && s.hull) { const d = roll(n + 'd6').total; s.hull = Math.max(0, s.hull - d); const l = `Fire burns ${d} hull off ${s.name}.`; say(l, s.hidden ? '' : l); } }
+  for (const s of [S.ship, ...S.foes].filter(Boolean)) { for (const i of s.issues.filter(x => x.till && x.till <= S.round)) fixIssue(s, i.id); const f = s.issues.filter(i => i.k === 'fire' && !i.ok); if (f.length && s.hull) { const d = f.reduce((n, i) => n + ++i.n, 0), l = `Fire burns ${d} hull off ${s.name}.` + hurt(s, d); say(l, s.hidden ? '' : l); } }
 }
 export function endFight(clear) {
   S.on = false; S.act = ''; S.done = []; S.round = 1; S.hits = [];
   if (clear) S.units = S.units.filter(u => u.kind !== 'mon' || u.side === 'us' || u.hp > 0);
   for (const u of S.units) { u.roll = 0; u.cond = u.cond.filter(c => !c.left); }
+  for (const s of [S.ship, ...S.foes].filter(Boolean)) { for (const g of s.guns) g.ready = 0; for (const i of s.issues.filter(x => x.till)) fixIssue(s, i.id); }
   say('The fight is over.');
 }
 export function morale(u) { const r = die(10) + die(10), ok = r <= u.morale; say(`${u.name} ${ok ? 'holds' : 'breaks and flees'} (morale ${u.morale}, rolled ${r}).`, ok || u.hidden ? '' : `${u.name} breaks and flees!`); return { title: ok ? `${u.name} holds` : `${u.name} flees`, dm: `Morale ${u.morale}, rolled ${r} on 2d10.`, hits: [] }; }
 
 // ---------- monsters and encounters ----------
 export const allMonsters = () => [...S.lib, ...R.MONSTERS.filter(m => !S.lib.some(x => x.name.toLowerCase() === m.name.toLowerCase()))].sort((a, b) => a.name.localeCompare(b.name));
-export const monster = n => allMonsters().find(m => m.name.toLowerCase() === String(n).toLowerCase());
+export const monster = n => { const k = String(n).toLowerCase(), l = allMonsters(); return l.find(m => m.name.toLowerCase() === k) || (k === 'scavver' ? l.find(m => m.name === 'Scavver, gray') : undefined); };
 export function addMonsters(m, n = 1, o = {}) {
   const made = [];
   for (let i = 0; i < n; i++) {
@@ -238,45 +245,89 @@ export const jobOf = (s, id) => s?.jobs[id] || '';
 export const holder = (s, job, V = S) => V.units.find(u => s.jobs[u.id] === job);
 export function takeJob(s, id, job) { if (!s) return; delete s.jobs[id]; if (!job) return; if (job !== 'boarding') for (const k in s.jobs) if (s.jobs[k] === job) delete s.jobs[k]; s.jobs[id] = job; }
 export function sailing(s, V = S) {
-  const p = holder(s, 'helm', V), lv = p?.cls ? Math.max(0, ...p.cls.filter(c => ['wiz', 'pri'].includes(R.CLASSES[c.c].g)).map(c => c.l)) : 0;
-  const st = R.shipShape(s), short = s.crew.sailors + s.crew.officers < s.crewMin && s.helm !== 'Fixed';
-  const base = s.helm === 'Fixed' ? s.sr : Math.min(s.sr, Math.floor(lv / s.div[s.helm]));
-  const why = !s.helmOk ? 'The helm is out. The ship drifts.' : s.helm === 'Fixed' ? '' : !p ? 'Nobody is at the helm.' : !lv ? `${p.name} has no wizard or priest levels, so the helm won’t answer.` : `${p.name}, level ${lv}, ${s.helm.toLowerCase()} helm.`;
-  return { sr: s.helmOk ? Math.max(0, base + s.srAdj - (s.pen ? st.sr + (short ? 1 : 0) : 0)) : 0, mc: s.helmOk ? R.MC[Math.min(5, R.MC.indexOf(s.mc) + s.mcHit + (s.pen ? st.mc : 0))] : 'none', shape: st.n, short, why, pilot: p };
+  const p = holder(s, 'helm', V), lv = R.helmLevel(p), fixed = s.helm === 'Fixed', st = s.pen ? R.shipShape(s) : { sr: 0, mc: 0 };
+  // Below the crew it needs, a ship handles 1, 2 or 3 classes worse
+  const hands = s.crew.sailors + s.crew.officers + ['helm', 'captain'].filter(j => holder(s, j, V)).length, lost = !s.crewMin || hands >= s.crewMin ? 0 : hands > s.crewMin / 2 ? 1 : hands > s.crewMin / 4 ? 2 : 3;
+  const base = fixed ? s.sr : lv > 0 ? Math.min(s.sr, Math.max(1, Math.floor(lv / s.div[s.helm]))) : 0, go = s.helmOk && base > 0;
+  const why = !s.helmOk ? 'The helm is out. The ship drifts.' : fixed ? '' : !p ? 'Nobody is at the helm.' : lv < 1 ? `${p.name} has no spell levels, so the helm won’t answer.` : `${p.name}, caster level ${lv}, ${s.helm.toLowerCase()} helm.`;
+  const own = R.MC.indexOf(s.mc), worse = Math.max(own, Math.min(5, own + lost + st.mc));
+  return { sr: go ? Math.max(1, base + s.srAdj - s.issues.filter(i => i.k === 'sr' && !i.ok).length - st.sr) : 0, mc: s.helmOk ? R.MC[Math.min(6, worse + s.mcHit)] : 'none', shape: R.shipShape(s).n, short: lost > 0, why, pilot: p };
 }
-export function manned(s) { let free = s.crew.gunners; const out = {}; for (const g of s.guns) { const need = Math.max(0, g.crew - (holder(s, 'gun:' + g.id) ? 1 : 0)); out[g.id] = g.state !== 'destroyed' && free >= need; if (out[g.id]) free -= need; } return out; }
-const isRam = g => /\bram\b/i.test(g.n);
+// How many hands each weapon has. One is enough to fire; each one missing adds a round of loading.
+export function manned(s) { let free = s.crew.gunners; const out = {}; for (const g of s.guns) { const pc = holder(s, 'gun:' + g.id) ? 1 : 0, more = g.state === 'ok' ? Math.min(free, Math.max(0, g.crew - pc)) : 0; free -= more; out[g.id] = g.state !== 'ok' ? 0 : g.crew ? pc + more : 1; } return out; }
+const isRam = g => /\bram\b/i.test(g.n), knows = (u, re) => !!u?.prof?.some(p => re.test(p.n));
+const kin = g => (/ballista/i.test(g.n) ? 'ballista' : /catapult/i.test(g.n) ? 'catapult' : /jettison/i.test(g.n) ? 'jettison' : 'none');
+// Takes hull off. Dropping past half causes a critical hit, once.
+export function hurt(s, n) { const was = s.hull; s.hull = Math.max(0, was - n); return was > 0 && !s.hull ? ` ${s.name} breaks up!` : was >= s.max / 2 && s.hull < s.max / 2 ? ` More than half the hull is gone: another critical. ${critical(s)}` : ''; }
 export function fire(s, g, t) {
-  const by = holder(s, isRam(g) ? 'helm' : 'gun:' + g.id), th = Math.min(g.th || 20, by?.th ?? 20), r = die(20), need = th - t.ar, hit = r === 20 || (r > 1 && r >= need);
-  if (g.rof > 1) g.ready = S.round + g.rof;
-  let n = 0, crit = '';
-  if (hit) { n = roll(g.dmg)?.total ?? 0; t.hull = Math.max(0, t.hull - n); if (r >= g.crit) crit = critical(t); }
-  const l = `${s.name}’s ${g.n.toLowerCase()} ${hit ? `hits ${t.name}${n ? ` for ${n} hull` : ''}` : `misses ${t.name}`}.${crit ? ' Critical! ' + crit : ''}`;
+  if (isRam(g) && !g.dmg) return ram(s, g, t);
+  const by = holder(s, isRam(g) ? 'helm' : 'gun:' + g.id), th = (g.th || by?.th || 20) - (knows(by, new RegExp('^large weapon.*' + kin(g), 'i')) ? 1 : 0), r = die(20), need = th - t.ar, hit = r === 20 || (r > 1 && r >= need);
+  const load = Math.max(1, g.rof + Math.max(0, g.crew - manned(s)[g.id]) - (knows(by, new RegExp('^weapon loader.*' + kin(g), 'i')) ? 1 : 0)), on = g.crit - (t.guns.some(x => /greek fire/i.test(x.n) && x.state === 'ok') ? 1 : 0);
+  if (load > 1) g.ready = S.round + load;
+  let n = 0, more = '', folk = 0;
+  if (hit) {
+    n = roll(g.dmg)?.total ?? 0; if (!n && g.per) folk = roll(g.per)?.total ?? 0;
+    if (n) more += hurt(t, n); if (g.crit && r >= on && t.hull) more += ' Critical! ' + critical(t);
+    if (/greek fire/i.test(g.n) && t.hull) { t.issues.push({ id: uid('x'), t: 'Fire on deck', k: 'fire', ok: false, n, till: 0 }); more += ' The deck is burning.'; }
+  }
+  const l = `${s.name}’s ${g.n.toLowerCase()} ${hit ? `hits ${t.name}${n ? ` for ${n} hull` : folk ? ', sweeping the deck' : ''}` : `misses ${t.name}`}.${more}`;
   say(l, s.hidden || t.hidden ? '' : l);
-  return { title: hit ? (n ? `Hit for ${n} hull` : 'Hit') : 'Miss', dm: `Rolled ${r}, needed ${need}.${crit ? ' Critical! ' + crit : hit && !n ? ' This weapon has no hull damage set, so take it off by hand.' : ''}` };
+  return { title: hit ? (n ? `Hit for ${n} hull` : folk ? `Hits the deck for ${folk}` : 'Hit') : 'Miss', dm: `Rolled ${r}, needed ${need}.${more}${folk ? ` It can’t hurt the hull. ${/jettison/i.test(g.n) ? 'Everyone within its spread' : 'Someone on deck'} takes ${folk} hit points.` : ''}` };
 }
-export function critical(s) {
-  const bad = (t, k = '') => s.issues.push({ id: uid('x'), t, k, ok: false }), r = die(10), up = s.guns.filter(g => g.state !== 'destroyed'), g = up[Math.floor(Math.random() * up.length)];
-  const more = d => { const n = roll(d).total; s.hull = Math.max(0, s.hull - n); return n; };
-  if (r === 1) { s.helmOk = false; bad('Helm knocked out', 'helm'); return 'The helm is knocked out.'; }
-  if (r === 2 && g) { g.state = 'destroyed'; bad(g.n + ' destroyed', 'gun:' + g.id); return `The ${g.n.toLowerCase()} is destroyed.`; }
-  if (r === 3 && g) { g.ready = S.round + 3; return `The ${g.n.toLowerCase()} is jammed for 3 rounds.`; }
-  if (r === 4 || r === 5) { bad('Fire on deck', 'fire'); return 'Fire breaks out on deck.'; }
-  if (r === 6) { let n = roll('2d6').total; const lost = n; for (const [k] of R.CREW) { const d = Math.min(n, s.crew[k]); s.crew[k] -= d; n -= d; } return `${lost - n} crew are lost.`; }
-  if (r === 7) { s.mcHit++; bad('Steering damaged', 'mc'); return 'The steering is damaged.'; }
-  if (r === 8) return `The hull is breached for ${more('2d6')} more.`;
-  if (r === 9) { const n = Math.min(s.food, crewOn(s) * 2); s.food -= n; return 'Supplies are ruined: two days of food are gone.'; }
-  return 'Only a glancing blow.';
+// Rams: a point of hull for every 10 tons, times the speed they meet at
+function ram(s, g, t) {
+  const no = dm => ({ title: 'No ram', dm }), grab = /grappl/i.test(g.n), me = sailing(s), you = sailing(t), side = s === S.ship ? t.sees : s.at, by = holder(s, 'helm');
+  if (t.tons > s.tons * 3) return no(`${t.name} is more than three times as heavy. That would be a crash, not a ram.`);
+  if (!grab && t.tons <= s.tons / 10) return no(`${t.name} is too small to ram.`);
+  const speed = me.sr + (side === 'bow' ? you.sr : side === 'aft' ? -you.sr : 0);
+  if (speed < 1) return no(me.sr < 1 ? `${s.name} isn’t moving.` : `${s.name} can’t catch ${t.name} from behind (ship rating ${me.sr} against ${you.sr}).`);
+  const th = g.th || by?.th || (s === S.ship ? 20 : 18), r = die(20), need = th - t.ar, hit = r === 20 || (r > 1 && r >= need); let more = '', n = 0;
+  if (hit && grab) more = ' The ships are locked together.';
+  if (hit && !grab) {
+    n = Math.ceil(s.tons / 10) * speed; more = hurt(t, n);
+    if (t.hull) { more += ' ' + shake(t) + ' ' + (/pierc/i.test(g.n) ? hole(t) : critical(t)); if (/pierc/i.test(g.n) && (t.tons >= 20 || die(100) <= t.tons * 5)) more += ' The ships are locked together.'; }
+    if (side === 'bow') { const own = Math.floor(n / 2); more += ` Head on, ${s.name} loses ${own} hull too.` + hurt(s, own); }
+  }
+  const l = `${s.name} ${hit ? (grab ? 'grabs' : `rams ${t.name} for ${n} hull`) + (grab ? ' ' + t.name : '') : `tries to ram ${t.name} and misses`}.${more}`; say(l, s.hidden || t.hidden ? '' : l);
+  return { title: hit ? (grab ? 'Grappled' : `Ram: ${n} hull`) : 'The ram misses', dm: `Rolled ${r}, needed ${need}. They met at speed ${speed}, with both ships at full speed.${more}` };
+}
+const bad = (s, t, k = '', o = {}) => s.issues.push({ id: uid('x'), t, k, ok: false, n: 0, till: 0, ...o });
+function lose(s, d) { let n = roll(String(d)).total; const was = n; for (const k of ['marines', 'sailors', 'gunners', 'officers', 'others']) { const x = Math.min(n, s.crew[k]); s.crew[k] -= x; n -= x; } return was - n; }
+const shake = s => {
+  const out = []; if (die(100) <= 40) { for (const g of s.guns) if (!isRam(g)) g.ready = Math.max(g.ready, S.round + 2); out.push('no weapon can fire this round or next'); }
+  if (die(20) < R.HULLS[s.saves][1]) { s.mcHit++; bad(s, 'Rigging shaken loose', 'mc'); out.push('it handles one class worse'); }
+  return `The ship is shaken${out.length ? ': ' + out.join(', and ') : ' but holds together'}. Anyone standing checks Dexterity or falls.`;
+};
+const hole = s => { bad(s, 'Hole in the hull'); return `The hull is holed and ${lose(s, '1d6')} crew are lost.`; };
+// The critical hit table of the War Captain's Companion, 1d20. What can't happen moves on to the next line.
+export function critical(s, r = die(20)) {
+  const g = (l => l[Math.floor(Math.random() * l.length)])(s.guns.filter(x => x.state === 'ok' && !isRam(x))), save = 'One random person there saves against death or falls dying.';
+  if (r === 1) return `5 hull and ${lose(s, 5)} crew are lost.` + hurt(s, 5);
+  if (r === 2 || r === 6 || r === 13) return `${lose(s, '2d4')} crew on deck are killed. ${save}`;
+  if (r === 3) return `${lose(s, '2d4')} crew below deck are killed. ${save}`;
+  if (r === 5 || r === 14) { if (!g) return critical(s, r + 1); g.state = r === 5 ? 'damaged' : 'destroyed'; bad(s, `${g.n} ${r === 5 ? 'knocked out' : 'destroyed'}`, 'gun:' + g.id); return `The ${g.n.toLowerCase()} is ${r === 5 ? 'knocked out' : 'destroyed'}.`; }
+  if (r === 7 || r === 16) return hole(s);
+  if (r === 8) { const n = die(10) * 10; if (s.mcHit > 5) return critical(s, 9); s.mcHit++; bad(s, 'Steering damaged', 'mc', { till: S.round + n }); return `The steering is damaged for ${n} rounds.`; }
+  if (r === 9 || r === 18) return `10 hull and ${lose(s, 10)} crew are lost.` + hurt(s, 10);
+  if (r === 11) { bad(s, 'Fire on deck', 'fire'); return 'Fire breaks out. It grows every round.'; }
+  if (r === 12 || r === 19) { if (sailing(s).sr < 2) return critical(s, r + 1); const n = die(10); bad(s, 'Slowed', 'sr', r === 12 ? { till: S.round + n } : {}); return r === 12 ? `The ship loses 1 ship rating for ${n} rounds.` : 'The ship loses 1 ship rating until it is repaired.'; }
+  if (r === 17) { s.mcHit++; bad(s, 'Steering wrecked', 'mc'); return 'The steering is wrecked: one class worse until it is repaired.'; }
+  if (r === 20) {
+    const p = holder(s, 'helm'), n = die(4), need = p?.sv?.spl || 10, x = die(20), who = p?.name || 'the helmsman';
+    if (x >= need) return `Magic floods the helm. ${p ? p.name : 'The helmsman'} saves against it (${x}, needed ${need}).`;
+    if (p) { takeJob(s, p.id, ''); setCond(p, 'Asleep'); } else { s.helmOk = false; bad(s, 'Helm unmanned', 'helm'); }
+    return `Magic floods the helm: ${who} falls into a coma for ${n} day${n > 1 ? 's' : ''} (${x}, needed ${need}).`;
+  }
+  return shake(s);
 }
 export function fixIssue(s, id) {
   const i = s.issues.find(x => x.id === id); if (!i) return; s.issues = s.issues.filter(x => x !== i);
   if (i.k === 'helm') s.helmOk = true; if (i.k === 'mc') s.mcHit = Math.max(0, s.mcHit - 1); if (i.k.startsWith('gun:')) { const g = s.guns.find(x => 'gun:' + x.id === i.k); if (g) g.state = 'ok'; }
-  say(`Repaired: ${i.t}.`, s === S.ship ? `Repaired: ${i.t}.` : '');
+  const l = i.till ? `${s.name}: ${i.t.toLowerCase()} no longer.` : i.k === 'fire' ? `The fire aboard ${s.name} is out.` : `Repaired: ${i.t}.`; say(l, s === S.ship ? l : '');
 }
-export function foeShip(name, tons) {
-  const g = n => ({ ...R.GUNS.find(x => x.n === n) });
-  return shipOf({ name, tons, max: tons, ar: 7, mc: tons > 45 ? 'D' : 'C', sr: 3, helm: 'Fixed', crewMin: Math.round(tons / 3), crewMax: tons, crew: { sailors: Math.round(tons / 3), gunners: 12, marines: Math.round(tons / 5) }, hidden: true, guns: tons > 45 ? [g('Heavy catapult'), g('Medium ballista'), g('Medium ballista')] : tons > 25 ? [g('Medium catapult'), g('Medium ballista')] : [g('Light catapult')] });
-}
+// Shipyard price for the missing hull points; more than half gone costs more and takes longer
+export const yard = s => { const n = s.max - s.hull, worse = s.hull < s.max / 2; return n ? { n, gp: n * (worse ? 5000 : 2000), days: n * (worse ? 3 : 1) } : null; };
+export const airDays = s => (crewOn(s) ? Math.floor(s.tons * 120 / crewOn(s)) : 0);
 export function endDay(s) { const n = crewOn(s), ate = Math.min(n, s.food); s.day++; s.food -= ate; const d = n ? Math.floor(s.food / n) : 0, l = `Day ${s.day} aboard ${s.name}. ${ate < n ? `${n - ate} people went hungry!` : `${d} days of food left.`}`; say(l); return l; }
 
 // ---------- what players receive ----------

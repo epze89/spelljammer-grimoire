@@ -1,4 +1,4 @@
-// Numbers from the Monstrous Manual. Natural attacks have no speed there, so it goes by size: small and medium 3, large 6, huge 9, gargantuan 12.
+// Numbers from the Monstrous Manual; wildspace creatures from Adventures in Space. Natural attacks have no speed there, so it goes by size: small and medium 3, large 6, huge 9, gargantuan 12.
 // name | hit dice | armor class | attack | damage (a/b = several attacks) | speed | morale | XP | THAC0
 export const MONSTER_TEXT = `Aarakocra|1+2|7|Attack|1d3/1d3|3|11|65|19
 Aboleth|8|4|Attack|1d6|9|13|5000|13
@@ -35,6 +35,7 @@ Beetle, Giant, stag|7|3|Attack|4d4/1d10/1d10|6|13|975|13
 Beetle, Giant, water|4|3|Attack|3d6|3|14|120|17
 Behir|12|4|Attack|2d4/1d4+1|12|15|7000|9
 Beholder|11|0|Bite|2d4|3|18|14000|9
+Beholder, hive mother|20|0|Bite|5d4|6|18|24000|3
 Bhaergala|4+4|6|Attack|1d6/1d6/1d8|3|14|650|15
 Black Porcupine|2|6|Attack|1d3|3|3|15|20
 Blink Dog|4|5|Attack|1d6|3|12|270|17
@@ -101,6 +102,7 @@ Dog, Moon|9+3|0|Attack|3d4|3|18|9000|11
 Doll golem|10|4|Attack|3d6|0|20|6000|11
 Dolphin|2+2|5|Attack|2d4|3|11|120|19
 Doppleganger|4|5|Attack|1d12|3|13|420|17
+Dracon|6|5|Claws|1d4/1d4|6|10|270|15
 Dragonfish|2|4|Attack|1d6|3|5|270|19
 Dragonne|9|6|Attack|1d8/1d8/3d6|3|15|2000|11
 Drone Aspis|6|3|Weapon|1d4|3|14|650|15
@@ -123,7 +125,11 @@ Elf|1+1|5|Attack|1d10|3|13|420|19
 Elf, Aquatic|1+1|6|Attack|1d8|3|13|420|19
 Elf, Drow, drider|6+6|3|Weapon|1d4|6|14|3000|13
 Elf, Drow, drow|2|4|Weapon|1d8|3|14|975|19
+Elmarin, large|9|4|Burn|1d8|3|3|975|11
+Elmarin, medium|7|4|Burn|1d8|3|3|420|13
+Elmarin, small|5|4|Burn|1d8|3|3|175|15
 Emre|3|7|Attack|1d4|3|7|120|17
+Ephemeral|5|2|Touch|1d4|3|9|975|15
 Ettercap|5|6|Attack|1d3/1d3/1d8|3|13|650|15
 Eyewing|3|4|Attack|1d6/1d6/1d4|6|12|650|17
 Falcon|1-1|5|Attack|1/1/1|3|6|65|20
@@ -253,8 +259,11 @@ Iron golem|18|3|Attack|4d10|6|20|13000|3
 Jackal|2|7|Attack|1d2|3|3|7|20
 Jackalwere|4|4|Attack|2d4|3|12|270|17
 Ki-rin|12|-5|Attack|2d4/2d4/3d6|9|18|11000|9
+Kindori (space whale)|20|5|Tail|3d10|12|13|11000|3
 Kingfisher|1|5|Attack|1d4|3|7|35|19
 Kobold|1/2|7|Weapon|1d6|6|9|7|20
+Krajen|12|3|Tentacles|3d6/1d3/1d3/1d3/1d3/1d3/1d3/1d3/1d3/1d3/1d3/1d3/1d3|12|13|8000|9
+Krajen, young|1/2|9|Tentacle|1d3|3|7|35|20
 Kuo-Toa|2|4|Weapon|1d4+1|3|13|175|19
 Lamia|9|3|Attack|1d4|3|14|3000|11
 Lamia Noble|10+1|3|Attack|1d6|3|14|4000|11
@@ -335,7 +344,10 @@ Rothé|2|7|Attack|1d3/1d3/1d8|3|14|35|19
 Sahuagin|2+2|5|Weapon|1d2/1d2/1d4/1d4/1d4|3|12|175|19
 Satyr|5|5|Weapon|2d4|3|13|975|15
 Satyr, korred|6+1|5|Weapon|3d2|3|14|1400|15
-Scavver|2|6|Bite|1d6|3|9|35|19
+Scavver, brown|4|5|Bite|1d4|6|7|420|17
+Scavver, gray|3|7|Bite|1d3|3|5|65|17
+Scavver, night|6|3|Bite|1d10|9|9|975|15
+Scavver, void|10|1|Bite|2d10|9|13|3000|11
 Scorpion, giant|5+5|3|Attack|1d10/1d10/1d4|3|11|650|15
 Scorpion, huge|4+4|4|Attack|1d8/1d8/1d3|3|10|420|15
 Scorpion, large|2+2|5|Attack|1d4/1d4/1|3|8|175|19
