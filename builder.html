@@ -908,7 +908,7 @@ function traits() {
   if (S.cls.some(x => CLS[x.c].g === 'pri') && score('wis') < 13) c.push(`Priest spells fail ${[20, 15, 10, 5][score('wis') - 9] ?? 25}% of the time (low Wisdom)`);
   if (has('Specialist')) c.push(`+1 to saves against ${SCHOOLS[S.sch][0].toLowerCase()}, and others have -1 against yours`);
   if (has('Druid')) c.push('Speaks the druids’ secret language'); if (has('Paladin')) c.push(`Cures disease ${Math.ceil(has('Paladin').l / 5)} time${has('Paladin').l > 5 ? 's' : ''} a week`, 'At most 10 magic items; gives 10% of income away');
-  if (hl && S.race !== 'Giff') c.push(`At a major helm: ship’s rating ${Math.floor(hl / 2)}`); return [o, c];
+  if (hl && S.race !== 'Giff') c.push(`At a helm: ship’s rating ${Math.max(1, Math.floor(hl / 2))} major, ${Math.max(1, Math.floor(hl / 3))} minor`); return [o, c];
 }
 function turn() { const p = has('Cleric')?.l || (has('Paladin')?.l >= 3 ? has('Paladin').l - 2 : 0); if (!p) return ''; const col = p <= 9 ? p - 1 : p <= 11 ? 9 : p <= 13 ? 10 : 11, need = [20, 19, 16, 13, 10, 7, 4, 'T', 'T', 'D']; return UNDEAD.map((n, i) => (col - i + 4 < 0 ? '' : [n, need[Math.min(9, col - i + 4)]])).filter(Boolean); }
 
