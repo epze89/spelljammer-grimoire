@@ -101,6 +101,20 @@ export const MONSTERS = [
   ['Umber hulk', '8+8', 2, 'Claws and bite', '3d4/3d4/1d10', 6, 14, 4000], ['Wight', '4+3', 5, 'Touch', '1d4', 3, 14, 1400], ['Wolf', '3', 7, 'Bite', '1d4+1', 3, 10, 120], ['Zombie', '2', 8, 'Slam', '1d8', 10, 20, 65]
 ].map(([name, hd, ac, wn, dice, spd, morale, xp]) => ({ name, hd, ac, wn, dice, spd, morale, xp, th: monsterStats(hd).th }));
 
+// ---------- nonweapon proficiencies ----------
+// name | slots | score | change to it | groups that learn it for the normal price
+export const PROFS = `Agriculture|1|int|0|gen;Animal handling|1|wis|-1|gen;Animal training|1|wis|0|gen;Artistic ability|1|wis|0|gen;Blacksmithing|1|str|0|gen;Brewing|1|int|0|gen;Carpentry|1|str|0|gen;Cobbling|1|dex|0|gen;Cooking|1|int|0|gen;Dancing|1|dex|0|gen;Direction sense|1|wis|1|gen;Etiquette|1|cha|0|gen;Fire-building|1|wis|-1|gen;Fishing|1|wis|-1|gen;Heraldry|1|int|0|gen;Languages, modern|1|int|0|gen;Leatherworking|1|int|0|gen;Mining|2|wis|-3|gen;Pottery|1|dex|-2|gen;Riding, airborne|2|wis|-2|gen;Riding, land|1|wis|3|gen;Rope use|1|dex|0|gen;Seamanship|1|dex|1|gen;Seamstress or tailor|1|dex|-1|gen;Singing|1|cha|0|gen;Stonemasonry|1|str|-2|gen;Swimming|1|str|0|gen;Weather sense|1|wis|-1|gen;Weaving|1|int|-1|gen;Ancient history|1|int|-1|pri rog wiz;Astrology|2|int|0|pri wiz;Engineering|2|int|-3|pri wiz;Healing|2|wis|-2|pri;Herbalism|2|int|-2|pri wiz;Languages, ancient|1|int|0|pri wiz;Local history|1|cha|0|pri rog;Musical instrument|1|dex|-1|pri rog;Navigation|1|int|-2|pri war wiz;Reading and writing|1|int|1|pri wiz;Religion|1|wis|0|pri wiz;Spellcraft|1|int|-2|pri wiz;Appraising|1|int|0|rog;Blind-fighting|2|||rog war;Disguise|1|cha|-1|rog;Forgery|1|dex|-1|rog;Gaming|1|cha|0|rog war;Gem cutting|2|dex|-2|rog wiz;Juggling|1|dex|-1|rog;Jumping|1|str|0|rog;Reading lips|2|int|-2|rog;Set snares|1|dex|-1|rog war;Tightrope walking|1|dex|0|rog;Tumbling|1|dex|0|rog;Ventriloquism|1|int|-2|rog;Animal lore|1|int|0|war;Armorer|2|int|-2|war;Bowyer and fletcher|1|dex|-1|war;Charioteering|1|dex|2|war;Endurance|2|con|0|war;Hunting|1|wis|-1|war;Mountaineering|1|||war;Running|1|con|-6|war;Survival|2|int|0|war;Tracking|2|wis|0|war;Weaponsmithing|3|int|-3|war;Heraldry, space|1|int|0|gen;Navigation, wildspace|1|int|-2|pri wiz;Navigation, phlogiston|1|int|-2|pri wiz;Shipwright|1|dex|1|gen;Signaling|1|int|2|gen;Spacemanship|1|dex|1|gen;Zero-gravity combat|1|int|-2|war rog`
+  .split(';').map(l => { const [n, s, a, m, g] = l.split('|'); return { n, s: +s, a, m: +m || 0, g: g.split(' ') }; }).sort((a, b) => a.n.localeCompare(b.n));
+const LEARNS = { Fighter: 'war', Paladin: 'war pri', Ranger: 'war wiz', Priest: 'pri', Druid: 'pri war', Thief: 'rog', Bard: 'rog war wiz', Wizard: 'wiz' };
+const PSLOT = { war: [3, 3], pri: [4, 3], rog: [3, 4], wiz: [4, 3] }; // at first level, then one more every so many levels
+export const findProf = n => PROFS.find(p => p.n.toLowerCase() === String(n).trim().toLowerCase());
+const ranger = (u, p) => (p.n === 'Tracking' ? u.cls.find(c => c.c === 'Ranger')?.l || 0 : 0); // rangers track for free, and better every three levels
+export const profOwn = (u, p) => p.g.includes('gen') || u.cls.some(c => (LEARNS[c.c] || '').split(' ').some(g => p.g.includes(g)));
+export const profCost = (u, n) => { const p = findProf(n); return !p ? 1 : ranger(u, p) ? 0 : p.s + (profOwn(u, p) ? 0 : 1); };
+export const profNeed = (u, p) => (p.a ? u.ab[p.a] + p.m + Math.floor(ranger(u, p) / 3) : null);
+export const profSlots = u => { if (!u.cls.length) return 0; const g = u.cls.map(c => [...PSLOT[CLASSES[c.c].g], c.l]), n = u.ab.int; return Math.max(...g.map(x => x[0])) + Math.max(...g.map(x => Math.floor(x[2] / x[1]))) + (n < 9 ? 1 : [2, 2, 2, 3, 3, 4, 4, 5, 6, 7, 8][Math.min(n, 19) - 9]); };
+export const profLeft = u => profSlots(u) - u.prof.reduce((n, p) => n + p.s, 0);
+
 // ---------- conditions ----------
 export const CONDS = ['Blessed', 'Blinded', 'Prone', 'Held', 'Stunned', 'Asleep', 'Paralyzed', 'Charmed', 'Afraid', 'Poisoned', 'Hasted', 'Slowed', 'Burning', 'Casting'];
 export const HELPLESS = ['Held', 'Stunned', 'Asleep', 'Paralyzed'];

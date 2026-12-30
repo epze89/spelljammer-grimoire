@@ -14,6 +14,8 @@ export function blank() {
 const arr = a => (Array.isArray(a) ? a : []);
 const weapon = w => ({ id: safeId(w.id) || uid('w'), n: clean(w.n) || 'Weapon', dice: clean(w.dice) || '1d6', spd: int(w.spd, 0, 30, 5), far: !!w.far, hit: int(w.hit, -20, 20, 0), dmg: int(w.dmg, -20, 30, 0) });
 const spell = s => ({ id: safeId(s.id) || uid('s'), n: clean(s.n) || 'Spell', c: s.c === 'P' ? 'P' : 'W', l: int(s.l, 1, 9, 1), ct: int(s.ct, 0, 99, 1), mem: int(s.mem, 0, 20, 1), used: int(s.used, 0, 20, 0), ...(s.d && { d: String(s.d).trim().slice(0, 200) }), fx: { k: ['heal', 'dmg', 'atk', 'cure', 'cond'].includes(s.fx?.k) ? s.fx.k : '', x: clean(s.fx?.x), r: clean(s.fx?.r), sv: ['save', 'half'].includes(s.fx?.sv) ? s.fx.sv : '' } });
+// a: the score it uses ('' = no roll). m: change to that score. s: slots spent on it
+const prof = p => ({ n: clean(p.n) || 'Proficiency', a: R.AB.some(x => x[0] === p.a) ? p.a : '', m: int(p.m, -20, 20, 0), s: int(p.s, 0, 20, 1) });
 const item = i => ({ id: safeId(i.id) || uid('i'), n: clean(i.n) || 'Item', q: int(i.q, 1, 99999, 1), w: Math.max(0, num(i.w)), note: clean(i.note) });
 export function unit(u) {
   const mon = u.kind === 'mon', o = {
@@ -28,7 +30,7 @@ export function unit(u) {
   if (mon) return Object.assign(o, { hd: clean(u.hd) || '1', morale: int(u.morale, 2, 20, 11), xp: int(u.xp, 0, 1e7, 0), paid: !!u.paid });
   return Object.assign(o, {
     cls: arr(u.cls).filter(c => R.CLASSES[c.c]).slice(0, 3).map(c => ({ c: c.c, l: int(c.l, 1, 30, 1), xp: int(c.xp, 0, 1e9, 0) })), ab: Object.fromEntries(R.AB.map(([k]) => [k, int(u.ab?.[k], 1, 25, 10)])), exc: R.EXC[u.exc] ? u.exc : '',
-    spec: !!u.spec, spells: arr(u.spells).slice(0, 80).map(spell), coins: R.purse(u.coins), bag: arr(u.bag).slice(0, 200).map(item), owner: String(u.owner || '').slice(0, 80), ownerName: clean(u.ownerName)
+    spec: !!u.spec, spells: arr(u.spells).slice(0, 80).map(spell), prof: arr(u.prof).slice(0, 40).map(prof), coins: R.purse(u.coins), bag: arr(u.bag).slice(0, 200).map(item), owner: String(u.owner || '').slice(0, 80), ownerName: clean(u.ownerName)
   });
 }
 const side = v => (R.SIDES.some(x => x[0] === v) ? v : '');   // at: where this enemy lies from our ship; sees: where we lie from it
@@ -309,9 +311,21 @@ export function playerAct(u, op, a = {}) {
   if (op === 'use') { const i = u.bag.find(x => x.id === a.i); if (!i) return no('You don’t have that.'); if (--i.q <= 0) u.bag = u.bag.filter(x => x !== i); say(`${u.name} uses ${i.n}.`); return { ok: true }; }
   if (op === 'mem') { memorize(u, a.n, a.c, a.l); return { ok: true }; }
   if (op === 'unmem') { const p = u.spells.find(x => x.id === a.s); if (p && --p.mem <= 0) u.spells = u.spells.filter(x => x !== p); else if (p) p.used = Math.min(p.used, p.mem); return { ok: true }; }
+  if (op === 'prof') {
+    if (a.less !== undefined) { lessProf(u, int(a.less, 0, 99, 99)); return { ok: true }; }
+    const n = clean(a.n), cost = u.prof.some(p => p.n.toLowerCase() === n.toLowerCase()) ? 1 : R.profCost(u, n), left = R.profLeft(u);
+    if (!n) return no('Choose a proficiency first.'); if (cost > left) return no(`${n} costs ${cost} slot${cost > 1 ? 's' : ''}, and you have ${Math.max(0, left)} left.`);
+    addProf(u, n); return { ok: true };
+  }
   if (op === 'rest') { rest(u); return { ok: true }; }
   return no('Unknown action.');
 }
+// Taking a proficiency again spends one more slot and makes its roll 1 easier
+export function addProf(u, n) {
+  n = clean(n); if (!n) return; const ex = u.prof.find(p => p.n.toLowerCase() === n.toLowerCase()); if (ex) { ex.s++; ex.m++; return; }
+  const b = R.findProf(n); if (u.prof.length < 40) u.prof.push(prof({ n: b?.n || n, a: b ? b.a : 'int', m: b?.m, s: R.profCost(u, n) }));
+}
+export function lessProf(u, i) { const p = u.prof[i]; if (!p) return; if (p.s > R.profCost(u, p.n)) { p.s--; p.m--; } else u.prof.splice(i, 1); }
 export function memorize(u, n, c, l) {
   n = clean(n); if (!n) return; c = c === 'P' ? 'P' : 'W';
   const ex = u.spells.find(p => p.n.toLowerCase() === n.toLowerCase() && p.c === c); if (ex) { ex.mem++; return; }
