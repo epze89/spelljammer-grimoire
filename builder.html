@@ -970,7 +970,7 @@ function fillSpells() {
   const sl = slots(); S.mem = { W: {}, P: {} };
   for (const b of ['W', 'P']) (sl[b] || []).forEach((k, i) => {
     const l = i + 1; if (!k) return; const good = PICKS[b].filter(n => { const s = spellOf(b, n); return s && s.l === l && allowed(s); }), rest = SPELLS.filter(s => s.c === b && s.l === l && allowed(s) && !good.includes(s.n)).map(s => s.n);
-    let from = [...good, ...rest]; if (b === 'W') { const own = has('Specialist') ? from.filter(n => spellOf('W', n).s.includes(S.sch)).slice(0, 2) : []; for (const n of [...own, ...from.slice(0, l === 1 ? 6 : Math.max(3, k))]) if (!S.book.includes(n)) S.book.push(n); from = [...own, ...from.filter(n => S.book.includes(n) && !own.includes(n) && !/^(Read|Detect) Magic$/.test(n))]; }
+    let from = [...good, ...rest]; if (b === 'W') { const own = has('Specialist') ? from.filter(n => spellOf('W', n).s.includes(S.sch)).slice(0, 2) : []; const mx = (LEARN[Math.min(25, score('int'))] || LEARN[9])[2], inBook = () => S.book.filter(x => spellOf('W', x).l === l).length; for (const n of [...own, ...from.slice(0, l === 1 ? 6 : Math.max(3, k))]) if (!S.book.includes(n) && inBook() < mx) S.book.push(n); from = [...own, ...from.filter(n => S.book.includes(n) && !own.includes(n) && !/^(Read|Detect) Magic$/.test(n))]; }
     for (let j = 0; j < k && from.length; j++) { const n = from[j % from.length]; S.mem[b][n] = (S.mem[b][n] || 0) + 1; }
   });
 }
