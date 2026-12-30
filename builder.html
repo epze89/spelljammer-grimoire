@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grimoire character builder</title>
+<meta name="claude:search" content="A character builder for AD&D 2nd edition, with Spelljammer races. Pick scores, race, class, proficiencies, gear and spells step by step while a live sheet works out hit points, armor class, THAC0, saves and spell slots. Saves a character file for the Spelljammer Grimoire extension in Owlbear Rodeo. Dark teal chart-room look. Also called a character creator or character generator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f2830;--deep:#0b2027;--pan:#17363f;--pan2:#204651;--line:#33606c;--ink:#f6eedc;--dim:#b5c9c8;--brass:#eab54d;--foe:#f0806f;--us:#86d3bb;--dark:#12303a}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 "Alegreya Sans",system-ui,sans-serif;font-variant-numeric:lining-nums tabular-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul{margin:0}h1,h2,.num{font-family:Alegreya,Georgia,serif;font-weight:800;line-height:1.08;font-variant-numeric:lining-nums}
+h1{font-size:clamp(30px,4vw,44px)}h2{font-size:25px}h3{font-size:18px;font-weight:700}
+.dim{color:var(--dim)}.bad{color:var(--foe)}.good{color:var(--us)}
+button,input,select,textarea{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--pan2);padding:0 14px}
+input,select,textarea{background:var(--deep);padding:0 10px;width:100%}textarea{padding:10px;min-height:90px}input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--brass);flex:none}
+button{cursor:pointer;font-weight:700}button:hover{border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.go{background:var(--brass);border-color:var(--brass);color:#2a1c00}.on{background:var(--ink)!important;border-color:var(--ink);color:var(--dark)!important}.on .dim,.on .bad{color:inherit}.plain{background:none}.sq{width:44px;padding:0;flex:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}.sec{margin-top:30px}.gap{margin-top:12px}
+label{font-size:15px;color:var(--dim);display:block}label input,label select{margin-top:3px;color:var(--ink);font-size:17px}label.ck{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-size:17px;cursor:pointer}label.ck input{margin:0}
+header{background:var(--deep);padding:10px max(16px,3vw);display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}header b{font:800 24px Alegreya,serif;margin-right:auto}
+nav{position:sticky;top:0;z-index:5;background:var(--deep);display:flex;gap:4px;overflow-x:auto;padding:0 max(12px,calc(3vw - 4px)) 10px;border-bottom:1px solid var(--line)}
+nav button{flex:none;background:none;border-color:transparent;padding:0 14px}nav button i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--foe);margin-left:7px}
+#page{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;max-width:1400px;margin:auto}
+#main{padding:26px max(16px,3vw) 120px}#side{background:var(--pan);padding:22px 20px 30px;position:sticky;top:55px;height:calc(100vh - 55px);overflow-y:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}
+.card{text-align:left;padding:12px 14px;background:var(--pan);border-width:2px;font-weight:500;display:block;width:100%}.card strong{font-size:20px;display:block}.card span{display:block;font-size:16px;line-height:1.3}.card.no{opacity:.8}
+.abs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.ab{background:var(--pan);border:2px solid transparent;border-radius:10px;padding:12px}.ab.pick{border-color:var(--brass)}.ab .num{font-size:44px;display:block}.ab .row{flex-wrap:nowrap;margin:6px 0}.ab input{text-align:center;padding:0}.ab p{font-size:15px;line-height:1.3}
+.li{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:9px 0}.li>div{flex:1}.li strong{font-size:18px}.li p{font-size:15px;line-height:1.3;color:var(--dim)}.li .q{min-width:26px;text-align:center;font-weight:800;font-size:20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}.stats div{text-align:center;font-size:15px;color:var(--dim)}.stats .num{display:block;font-size:34px;color:var(--ink)}
+.sv{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.sv b{font-weight:800}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}.dice{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.dice label{width:58px;text-align:center}.dice input{text-align:center;padding:0}
+.ab button{flex:none;padding:0 10px}.ab input{flex:1}.card{align-self:stretch}#say{pointer-events:none}
+.warn{background:#4a2f30;border-radius:10px;padding:14px 16px;margin-top:14px}.warn button{background:none;border:0;padding:6px 0;min-height:0;text-align:left;display:block;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.big{min-height:60px;font-size:21px;padding:0 24px}.tag{font-size:14px;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:0 6px;white-space:nowrap}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:15px}td,th{padding:4px 9px;text-align:center;border-top:1px solid var(--line)}td:first-child,th:first-child{text-align:left;padding-left:0}
+ul{padding-left:20px}li{margin:3px 0}#say{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--dark);padding:12px 18px;border-radius:10px;font-weight:700;z-index:20;width:max-content;max-width:90vw}#say:empty{display:none}
+footer{position:fixed;bottom:0;left:0;right:0;background:var(--deep);border-top:1px solid var(--line);padding:9px max(12px,env(safe-area-inset-left,0px)) calc(9px + env(safe-area-inset-bottom,0px));display:none;gap:12px;align-items:center;z-index:6}footer span{font-size:15px;color:var(--dim);text-align:center;line-height:1.1}footer .num{display:block;font-size:23px;color:var(--ink)}footer button{margin-left:auto}
+@media(max-width:900px){#page{grid-template-columns:minmax(0,1fr)}#side{position:static;height:auto;display:none}#side.show{display:block;padding-bottom:110px}footer{display:flex}.next{display:none}}
+@media(max-width:520px){.abs{grid-template-columns:repeat(2,minmax(0,1fr))}.ab .num{font-size:38px}.li{gap:7px}header{gap:6px}header b{width:100%}header button{padding:0 10px;font-size:15px}.ab button{padding:0 7px;font-size:15px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header id="head"><b>Grimoire character builder</b></header>
+<nav id="nav" aria-label="Steps"></nav>
+<div id="page"><main id="main"></main><aside id="side" aria-label="Character sheet"></aside></div>
+<footer id="foot"></footer><div id="say" role="status"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<textarea id="spelldata" hidden>
+#W1
+Affect Normal Fires|T|1|Makes a small fire flare up or die down.
+Alarm|AV|10|Wards an area and rings when a creature enters it.
+Armor|C|10|A magic field gives the target AC 6. It ends after 8 points of damage plus 1 per caster level.||x
+Audible Glamer|I|1|Creates any sound you choose, from a whisper to a crowd.
+Burning Hands|T|1|A fan of flame from your fingertips burns everyone within 5 feet in front of you.|dmg 1d3+{2L} half|x
+Cantrip|ATCDEIVN|1|Small tricks for an hour: clean, chill, color, light a candle.
+Change Self|I|1|Changes how you and your clothes look.
+Charm Person|E|1|One person sees you as a trusted friend. They won't obey orders that would clearly get them killed.|Charmed save|x
+Chill Touch|N|1|Your glowing hand drains life. A touch hurts and can cost the victim a point of Strength.|atk 1d4|x
+Color Spray|T|1|A fan of clashing colors stuns, blinds or knocks out up to six creatures in front of you.|Blinded 3 save|x
+Comprehend Languages|T|1|You understand speech or writing in a language you don't know.
+Dancing Lights|T|1|Makes up to four floating lights that look like torches or lanterns.
+Detect Magic|D|1|You see the glow of magic in front of you, and whether it is faint or strong.||x
+Detect Undead|DN|1|You sense undead in a path in front of you, even behind walls.
+Enlarge|T|1|One creature or object grows by 10% per caster level. Reversed, it shrinks.||x
+Erase|T|1|Wipes away writing, magical or mundane.
+Feather Fall|T|1|Falling creatures or objects drift down slowly and land unharmed. Fast enough to cast while falling.||x
+Find Familiar|C|99|Calls a small animal that becomes your lifelong helper.
+Friends|E|1|People nearby find you more likeable for a while.
+Gaze Reflection|T|1|Turns gaze attacks back on the creature that uses them.
+Grease|C|1|Covers a 10-foot square in slippery grease. Anyone in it who fails a save slips and falls.|Prone 1 save|x
+Hold Portal|T|1|Holds a door or gate shut as if locked.
+Hypnotism|E|1|A few creatures become open to one short request.
+Identify|D|99|Learns what a magic item does. Slow, costly and tiring.
+Jump|T|1|The target can make great leaps, up to 30 feet forward.
+Light|T|1|Makes a 20-foot globe of light that you place on a spot or object. Cast at the eyes, it blinds.|Blinded save|x
+Magic Missile|V|1|Darts of force that never miss. You get one more dart every two levels, up to five.|dmg {H}d4+{H}|x
+Mending|T|1|Repairs a small break in an object.
+Message|T|1|You whisper to someone you point at, and they can whisper back.
+Mount|C|10|Calls a riding animal that serves you for hours.
+Nystul's Magical Aura|I|10|Makes an ordinary object seem magical.
+Phantasmal Force|I|1|A silent, moving picture of anything you can imagine. It lasts while you concentrate.||x
+Protection from Evil|A|1|Evil attackers get -2 to hit the target, who gets +2 to saves. Summoned creatures can't touch them.
+Read Magic|D|10|You can read magical writing. Every wizard needs this one.
+Shield|V|1|An invisible barrier in front of you: AC 2 against thrown weapons, 3 against missiles, 4 against the rest. Stops magic missiles.||x
+Shocking Grasp|T|1|Your hand carries an electric charge that goes off on the next creature you touch.|atk 1d8+{L}|x
+Sleep|E|1|Puts 2d4 Hit Dice of weak creatures to sleep, with no save. Creatures above 4+3 Hit Dice are immune.|Asleep {L}0|x
+Spider Climb|T|1|The target climbs walls and hangs from ceilings, with bare hands and feet.||x
+Spook|I|1|One creature sees you as something it dreads and flees.
+Taunt|E|1|Creatures who hear you rush at you in anger.
+Tenser's Floating Disc|V|1|A floating disc follows you and carries 100 pounds per level.
+Unseen Servant|C|1|An invisible force does simple chores for you.
+Ventriloquism|I|1|Your voice seems to come from somewhere else.
+Wall of Fog|V|1|Thick fog blocks sight for a few rounds.
+Wizard Mark|T|1|Puts your personal rune on something, seen or unseen.
+#W2
+Alter Self|T|2|You take the shape of another humanoid, and may gain its wings or gills.
+Bind|E|2|A rope or cord coils, knots or ties up a target on command.
+Blindness|I|2|The victim sees only a grey haze until you end it or it is dispelled.|Blinded save|x
+Blur|I|2|Your outline wavers. The first attack against you is at -4, and later ones at -2.||x
+Continual Light|T|2|A bright globe of light that lasts until dispelled.
+Darkness 15' Radius|T|2|Fills an area with darkness that no normal light can pierce.
+Deafness|I|2|The victim can't hear until you end it or it is dispelled.
+Deeppockets|TE|99|A robe's pockets hold far more than they should.
+Detect Evil|D|2|You sense evil in creatures, objects or places in front of you.
+Detect Invisibility|D|2|You see invisible, hidden, astral and ethereal things in the direction you look.||x
+ESP|D|2|You read surface thoughts of creatures in front of you.
+Flaming Sphere|V|2|A rolling ball of fire you steer up to 30 feet a round. It burns whatever it touches.|dmg 2d4 save|x
+Fog Cloud|T|2|A bank of fog that blocks sight. You can shape it to look like a deadly gas cloud.||x
+Fool's Gold|TI|10|Copper looks like gold for a few hours.
+Forget|E|2|Up to four people forget the last minute or more.
+Glitterdust|C|2|Golden dust covers an area. It blinds creatures and makes invisible ones show up.|Blinded 3 save|x
+Hypnotic Pattern|I|2|Twisting colors hold up to 24 Hit Dice of creatures spellbound while they watch.|Stunned 2 save|x
+Improved Phantasmal Force|I|2|Like Phantasmal Force, but with small sounds, and it lasts 2 rounds after you stop concentrating.||x
+Invisibility|I|2|The target vanishes from sight until it attacks, you end it, or a day passes.||x
+Irritation|T|2|A rash or itch that makes fighting harder.
+Knock|T|1|Opens one stuck, locked, barred or magically held door, chest or shackle.||x
+Know Alignment|D|10|You read a creature's alignment from its aura.
+Leomund's Trap|I|99|Makes a harmless object look trapped.
+Levitate|T|2|Moves you, another creature or an object straight up or down, up to 20 feet a round.||x
+Locate Object|D|2|Shows the direction to an object you know, if it is near.
+Magic Mouth|T|2|A mouth appears and speaks your message when triggered.
+Melf's Acid Arrow|C|2|A magic arrow of acid that keeps burning in later rounds. It lasts longer at higher levels.|atk 2d4|x
+Mirror Image|I|2|Makes several copies of you that move as you do. A hit on a copy destroys it, not you.||x
+Misdirection|I|2|Divination spells give false answers about one target.
+Protection from Cantrips|A|2|Shields a person or object from cantrips.
+Pyrotechnics|T|2|A fire bursts into blinding fireworks or thick smoke.
+Ray of Enfeeblement|E|2|The target's strength fades, along with its attacks and damage.
+Rope Trick|T|2|A rope leads up to a hidden space where your party can rest.
+Scare|E|2|Creatures below 6 Hit Dice or level 6 tremble with fear and fight badly.|Afraid 3 save|x
+Shatter|T|2|Breaks small objects of glass, crystal or pottery.
+Spectral Hand|N|2|A ghostly hand delivers your low-level touch spells at a distance.
+Stinking Cloud|V|2|A 20-foot cloud of sickening gas. Anyone inside who fails a save can't act.|Stunned 3 save|x
+Strength|T|99|Adds to a person's Strength for hours. Warriors gain the most.
+Summon Swarm|C|2|A swarm of small vermin attacks everything in an area.
+Tasha's Uncontrollable Hideous Laughter|E|2|The victim falls over laughing and can't act.|Stunned 1 save
+Web|V|2|Sticky strands fill an area and trap everyone in it. The strands burn easily.|Held {2L} save|x
+Whispering Wind|T|2|Sends a short message or sound to a distant place you know.
+Wizard Lock|T|2|Locks a door or chest. Only you pass freely.
+#W3
+Blink|T|1|You jump at random to a spot 10 feet away each round, which makes you hard to hit.||x
+Clairaudience|D|3|You hear what happens in a place you know.
+Clairvoyance|D|3|You see what happens in a place you know.
+Delude|T|3|Your aura shows the alignment of someone nearby.
+Dispel Magic|A|3|Tries to end spells and magic effects in an area. Stronger casters are harder to undo.||x
+Explosive Runes|A|3|Writing that explodes when somebody else reads it.
+Feign Death|N|1|The target seems dead, and feels no harm while it lasts.
+Fireball|V|3|A burst of flame with a 20-foot radius. It fills the space it goes off in, so mind your friends.|dmg {L10}d6 half|x
+Flame Arrow|C|3|Sets arrows alight, or fires bolts of flame yourself.|dmg 4d6 half
+Fly|T|3|The target flies at speed 18. How long it lasts is partly a DM secret.||x
+Gust of Wind|T|3|A blast of air blows out flames and pushes back small creatures.
+Haste|T|3|Friends move and attack at double speed. Each one ages a year.|Hasted {L}|x
+Hold Person|E|3|Freezes one to four people in place. They can see and hear, but can't move or speak.|Held {2L} save|x
+Hold Undead|N|3|Freezes up to three undead in place.|Held 1d4+{L} save
+Illusionary Script|I|99|Writing that only the chosen reader can understand.
+Infravision|T|10|The target sees heat in the dark, up to 60 feet.
+Invisibility 10' Radius|I|3|Hides everyone close to one creature, who must stay near.
+Item|T|3|Shrinks an object to a scrap of cloth you can carry.
+Leomund's Tiny Hut|T|3|A dome keeps the weather out and hides those inside.
+Lightning Bolt|V|3|A bolt of lightning hits everyone in its path. It bounces back off solid walls.|dmg {L10}d6 half|x
+Melf's Minute Meteors|VT|3|Small burning meteors that you throw one or five at a time.|atk 1d4
+Monster Summoning I|C|3|Calls weak monsters that fight for you.
+Nondetection|A|3|Hides the target from divination and scrying.
+Phantom Steed|C|99|A shadowy horse that gets faster at higher levels.
+Protection from Evil 10' Radius|A|3|The first-level spell, for everyone near the target.
+Protection from Normal Missiles|A|3|Ordinary arrows, bolts and stones do nothing to the target.
+Secret Page|T|99|Hides what a page says behind other text.
+Sepia Snake Sigil|C|3|A trap in writing that holds the reader in amber light.
+Slow|T|3|Creatures move and attack at half speed, with -4 to hit and 4 worse armor class.|Slowed {L} save|x
+Spectral Force|I|3|A full illusion with sound, smell and heat. It lasts 3 rounds after you stop concentrating.||x
+Suggestion|E|3|One creature follows a reasonable-sounding course of action that you put in a sentence or two.|Charmed save|x
+Tongues|T|3|You speak and understand extra languages.
+Vampiric Touch|N|3|Your touch drains hit points from the victim and lends them to you for an hour.|atk {H}d6|x
+Water Breathing|T|3|The targets can breathe under water.
+Wind Wall|T|3|A curtain of air stops arrows and small flyers.
+Wraithform|T|1|You turn to mist that slips through cracks.
+#W4
+Charm Monster|E|4|Like Charm Person, but it works on any living creature, or on several weak ones.|Charmed save|x
+Confusion|E|4|Creatures act at random each round: wander off, stand still, or attack whoever is closest.|Stunned {L} save|x
+Contagion|N|4|Gives the target a weakening disease.
+Detect Scrying|D|4|You know at once when somebody spies on you by magic.
+Dig|V|4|Digs a pit or tunnel in earth, sand or mud.
+Dimension Door|T|1|You step at once to a spot up to 30 yards away per caster level.||x
+Emotion|E|4|Fills a crowd with one feeling, such as courage, fear or hope.
+Enchanted Weapon|E|10|Turns a weapon or some arrows magical for a time.
+Enervation|N|4|A black ray drains one or more levels for hours.
+Evard's Black Tentacles|C|4|Rubbery black tentacles grab and crush all in the area.
+Extension I|T|2|Makes a lower-level spell last half again as long.
+Fear|I|4|A cone of terror. Those who fail a save run away and may drop what they hold.|Afraid {L} save|x
+Fire Charm|E|4|Those who watch the fire become spellbound and open to suggestion.
+Fire Shield|V|4|Flames around you hurt anyone who hits you in melee.
+Fire Trap|AV|99|A closed object bursts into flame when opened.
+Fumble|E|4|The target trips and drops things.
+Hallucinatory Terrain|I|99|Makes land look like some other kind of terrain.
+Ice Storm|V|4|Great hailstones pound a 20-foot radius, with no save. Or choose sleet that blinds and makes the ground slippery.|dmg 3d10|x
+Illusionary Wall|I|4|A false wall, floor or ceiling that things pass through.
+Improved Invisibility|I|4|Like Invisibility, but the target can attack without appearing. Attacks against it are at -4.||x
+Leomund's Secure Shelter|T|99|Makes a sturdy cottage to rest in.
+Magic Mirror|E|99|Turns a mirror into a scrying device.
+Massmorph|T|4|Makes your group look like trees.
+Minor Creation|I|99|Makes an item of plant matter from a wisp of it.
+Minor Globe of Invulnerability|A|4|No spell of level 1 to 3 can enter the globe around you.
+Monster Summoning II|C|4|Calls somewhat stronger monsters to fight for you.
+Otiluke's Resilient Sphere|TV|4|Seals a creature in an unbreakable globe.
+Phantasmal Killer|I|4|The victim's worst nightmare, seen only by them. If they fail to disbelieve it and it hits, they die.||x
+Plant Growth|T|4|Plants grow into a tangle that slows everyone.
+Polymorph Other|T|4|Turns a creature into another kind for good. The change itself can kill, and the mind may change too.||x
+Polymorph Self|T|4|You take the form of another creature, over and over.
+Rainbow Pattern|TI|4|A moving rainbow that spellbound creatures follow.
+Rary's Mnemonic Enhancer|T|99|You memorize or keep three extra levels of spells.
+Remove Curse|A|4|Lifts a curse, or lets a person put down a cursed item.
+Shadow Monsters|I|4|Monsters of shadow stuff, partly real.
+Shout|V|1|A blast of sound that wounds and deafens in a cone.|dmg 2d6 half
+Solid Fog|T|4|Fog so thick that it nearly stops movement.
+Stoneskin|T|1|Skin like stone ignores the next 1d4 attacks, plus one for every two caster levels.||x
+Vacancy|T|4|Makes a place look empty and long abandoned.
+Wall of Fire|V|4|A burning curtain that hurts all who are near or pass through.
+Wall of Ice|V|4|A wall or dome of ice, or a slab that falls on enemies.
+Wizard Eye|T|10|An invisible eye that scouts ahead for you.
+#W5
+Advanced Illusion|I|10|A full illusion that runs a script without your attention.
+Airy Water|T|5|Turns water around you into something you can breathe.
+Animal Growth|T|5|Doubles the size and Hit Dice of up to eight animals.
+Animate Dead|N|50|Raises bones or bodies as skeletons or zombies that obey simple orders.
+Avoidance|AT|5|Things are pushed away from the enchanted object.
+Bigby's Interposing Hand|V|5|A giant hand keeps itself between you and one enemy.
+Chaos|E|5|Like Confusion, but with no save for most creatures.|Stunned {L}
+Cloudkill|V|5|A rolling cloud of poison that kills weak creatures outright.
+Cone of Cold|V|5|A blast of deadly cold spreads from your hand, 5 feet long per caster level.|dmg {L10}d4+{L10} half|x
+Conjure Elemental|C|99|Calls a powerful elemental that you must control.
+Contact Other Plane|D|99|You ask questions of a being far away. It can harm your mind.
+Demishadow Monsters|I|5|Like Shadow Monsters, but stronger and more real.
+Dismissal|A|10|Sends a creature back to the plane it came from.
+Distance Distortion|T|5|An area becomes twice as long or half as long to cross.
+Domination|E|5|You control a person's actions through a mental link.
+Dream|VI|99|Sends a message into a sleeper's dream.
+Extension II|T|4|Makes a spell of level 1 to 4 last half again as long.
+Fabricate|ET|99|Turns raw material into finished goods.
+False Vision|D|5|Anyone who scries on you sees what you want.
+Feeblemind|E|5|Reduces the victim's mind to that of a small child.
+Hold Monster|E|5|Like Hold Person, but it works on one to four living creatures of any kind.|Held {L} save|x
+Leomund's Lamentable Belaborment|EV|5|Pulls creatures into an argument they can't leave.
+Leomund's Secret Chest|TC|99|Hides a chest on another plane until you call it.
+Magic Jar|N|10|Moves your life force into a gem, and from there into others' bodies.
+Major Creation|I|99|Like Minor Creation, and can also make stone and metal.
+Monster Summoning III|C|5|Calls stronger monsters to fight for you.
+Mordenkainen's Faithful Hound|C|5|An unseen watchdog that barks and bites intruders.
+Passwall|T|5|Opens a passage through a wall.
+Seeming|I|5|Changes how a group of people looks for half a day.
+Sending|V|99|Sends a short message to someone you know, anywhere.
+Shadow Door|I|2|A false door hides you while you slip away unseen.
+Shadow Magic|I|5|Imitates an attack spell of up to level 3 with shadow stuff.
+Stone Shape|T|10|Shapes stone into any form you like.
+Summon Shadow|C|5|Calls undead shadows that serve you.
+Telekinesis|T|5|Moves objects with your mind, slowly or in one violent push.
+Teleport|T|2|Takes you at once to a place you know. If you don't know it well, you may land too high or too low.||x
+Transmute Rock to Mud|T|5|Turns natural rock into deep mud.
+Wall of Force|V|5|An invisible wall that nearly nothing can break.
+Wall of Iron|V|5|A wall of real iron, which can be toppled on enemies.
+Wall of Stone|V|5|A wall of stone that joins the rock around it.
+#W6
+Antimagic Shell|A|1|No magic works inside the shell around you, not even yours.
+Bigby's Forceful Hand|V|6|A giant hand that also pushes an enemy back.
+Chain Lightning|V|5|Lightning that jumps from target to target, weaker each time.|dmg {L}d6 half
+Conjure Animals|C|6|Calls mammals that fight for you.
+Contingency|V|99|Stores a spell on you that goes off when a condition is met.
+Control Weather|T|99|Changes the local weather for hours.
+Death Fog|TV|6|Acid fog that kills plants and wounds more each round.
+Death Spell|N|6|Kills weak creatures in an area at once, with no save.
+Demishadow Magic|I|6|Like Shadow Magic, but for spells up to level 5.
+Disintegrate|T|6|The target turns to dust unless it saves.
+Enchant an Item|EV|99|Prepares an object to hold permanent magic.
+Ensnarement|C|99|Lures a powerful being from another plane into a trap.
+Extension III|T|6|Makes a spell of level 1 to 5 last longer.
+Eyebite|EI|6|Your gaze can charm, frighten, sicken or put to sleep.
+Geas|E|4|Puts a creature under a duty that it must fulfil.
+Glassee|T|10|Makes a stretch of metal, stone or wood as clear as glass.
+Globe of Invulnerability|A|10|No spell of level 1 to 4 can enter the globe around you.
+Guards and Wards|TVIE|99|Protects a stronghold with fog, locks and confusion.
+Invisible Stalker|C|10|Calls an unseen hunter that carries out one task.
+Legend Lore|D|99|Uncovers legends about a person, place or thing.
+Lower Water|T|10|Lowers the water in an area by half.
+Mass Suggestion|E|6|Like Suggestion, for a whole group.
+Mirage Arcana|I|99|Hides or creates terrain and buildings in an illusion.
+Mislead|I|6|You vanish while a double of you walks on.
+Monster Summoning IV|C|6|Calls dangerous monsters to fight for you.
+Mordenkainen's Lucubration|T|1|You recall a spell you cast in the last day.
+Move Earth|T|99|Reshapes hills and banks of soil.
+Otiluke's Freezing Sphere|TV|6|Cold as a freezing globe, a ray, or a small grenade.
+Part Water|T|10|Opens a dry path through water.
+Permanent Illusion|I|6|A full illusion that needs no attention and stays.
+Programmed Illusion|I|6|An illusion that starts when a condition is met.
+Project Image|TI|6|A double of you that can cast your spells from its place.
+Reincarnation|N|99|Brings a dead person back in a different body.
+Repulsion|A|6|Pushes creatures in one direction away from you.
+Shades|I|6|Creatures and magic of shadow, more real than before.
+Stone to Flesh|T|6|Turns a petrified creature back to flesh. Reversed, it petrifies.
+Tenser's Transformation|TV|6|You become a raging warrior, and can't cast while it lasts.
+Transmute Water to Dust|T|5|Dries up a great amount of water.
+True Seeing|D|10|You see things as they are, through every illusion.
+Veil|I|6|Makes your group look like any other creatures.
+#W7
+Banishment|A|7|Forces creatures of other planes to go home.
+Bigby's Grasping Hand|V|7|A giant hand that holds or pushes an enemy.
+Charm Plants|E|99|Plants obey you.
+Control Undead|N|10|Puts up to six undead under your command.
+Delayed Blast Fireball|V|7|A stronger fireball that can wait up to five rounds.|dmg {L10}d6+{L10} half
+Drawmij's Instant Summons|C|1|Brings a prepared item straight to your hand.
+Duo-Dimension|T|7|You become flat, and vanish when seen from the side.
+Finger of Death|N|5|Kills one creature unless it saves.
+Forcecage|V|4|Traps creatures in a cage of force.
+Limited Wish|CV|99|Changes reality in a small way. It ages you a year.
+Mass Invisibility|I|7|Hides a whole crowd, or even a ship's crew.
+Monster Summoning V|C|6|Calls very dangerous monsters to fight for you.
+Mordenkainen's Magnificent Mansion|TC|99|A door to a grand house on another plane, with servants and food.
+Mordenkainen's Sword|V|7|A blade of force that you steer with your mind.
+Phase Door|T|7|A secret passage through a wall that only you can use.
+Power Word, Stun|C|1|One creature with up to 90 hit points is stunned.|Stunned
+Prismatic Spray|C|7|Seven colored rays, each with a deadly effect.
+Reverse Gravity|T|7|Everything in the area falls upward.
+Sequester|IA|7|Hides a target from sight and scrying for weeks.
+Shadow Walk|I|1|You travel quickly along the edge of the shadow plane.
+Simulacrum|I|99|Makes a lasting copy of a creature, about half as able.
+Spell Turning|A|7|Sends spells back at those who cast them at you.
+Statue|T|7|The target turns to stone and back as it likes.
+Teleport Without Error|T|1|Like Teleport, but you never miss.
+Vanish|T|2|Teleports an object away.
+Vision|D|7|You ask for a vision about something. It may demand a price.
+#W8
+Antipathy-Sympathy|E|99|A place or object repels or attracts a kind of creature.
+Bigby's Clenched Fist|V|8|A giant fist that strikes every round.
+Binding|E|99|Chains a creature by magic, for years if done well.
+Clone|N|99|Grows a duplicate of a person.
+Demand|VE|99|A distant message that carries a suggestion.
+Glassteel|T|8|Turns glass into something as strong as steel.
+Incendiary Cloud|TV|2|A smoke cloud that bursts into flame.
+Mass Charm|E|8|Charms a large number of creatures.
+Maze|C|3|Sends the victim into a maze on another plane.
+Mind Blank|A|1|Protects against every kind of mind reading and control.
+Monster Summoning VI|C|8|Calls fearsome monsters to fight for you.
+Otiluke's Telekinetic Sphere|TV|4|Like the Resilient Sphere, and you can move it.
+Otto's Irresistible Dance|E|5|Your touch makes a creature dance, helpless.|Stunned 1d4+1
+Permanency|T|20|Makes certain spells last forever. It costs a point of Constitution.
+Polymorph Any Object|T|10|Turns nearly anything into anything else.
+Power Word, Blind|C|1|Blinds creatures in an area with one word.|Blinded
+Prismatic Wall|C|7|A wall of seven colors, each with its own danger.
+Screen|DI|99|Hides an area from sight and scrying behind an illusion.
+Serten's Spell Immunity|A|99|Strong bonuses against magic that controls the mind.
+Sink|ET|8|The target sinks into the ground and stays there.
+Symbol|C|8|A rune that kills, stuns or terrifies when seen.
+Trap the Soul|C|1|Locks a creature's life force in a gem.
+#W9
+Astral Spell|V|99|You and your friends travel through the Astral Plane.
+Bigby's Crushing Hand|V|9|A giant hand that squeezes an enemy, harder every round.
+Crystalbrittle|T|9|Metal becomes as fragile as crystal.
+Energy Drain|N|3|Your touch drains two levels.
+Foresight|D|1|You are warned of danger before it comes.
+Gate|C|9|Opens a door to another plane and calls a being through.
+Imprisonment|A|9|Buries a creature alive, far below the ground, unaging.
+Meteor Swarm|V|9|Four or eight great fireballs fall at once.
+Monster Summoning VII|C|9|Calls the mightiest monsters to fight for you.
+Mordenkainen's Disjunction|TE|9|Destroys nearly all magic near you, items included.
+Power Word, Kill|C|1|Kills one creature with up to 60 hit points.
+Prismatic Sphere|AC|7|Seven globes of color protect you completely.
+Shape Change|T|9|You take one form after another, with most of its powers.
+Succor|TE|99|A prepared object carries its holder to your home.
+Temporal Stasis|T|9|Stops time for a creature until it is dispelled.
+Time Stop|T|9|Time stands still for everyone but you, for a few moments.
+Weird|I|9|Like Phantasmal Killer, for a whole group.
+Wish|C|99|Changes reality. The more you ask for, the more it costs.
+#P1
+Animal Friendship|n|99|A wild animal becomes your loyal companion.
+Bless|a|10|Friends not yet in melee get +1 to attack rolls and to morale.|Blessed 6|x
+Combine|a|10|Several priests join to lift one of them to a higher level.
+Command|c|1|One creature obeys a single word, such as halt, flee or drop, for one round.|Prone 1|x
+Create Water|e|10|Makes four gallons of water per level.
+Cure Light Wounds|h|5|Your touch heals a living creature. Reversed, it causes the same wounds.|heal 1d8|x
+Detect Evil|a|10|You sense evil coming from creatures, objects or places in a path in front of you.||x
+Detect Magic|d|10|You see the glow of magic in front of you, and whether it is faint or strong.||x
+Detect Poison|d|4|Shows whether something is poisonous, and perhaps with what.
+Detect Snares and Pits|d|4|You notice traps, chiefly outdoor ones, in front of you.
+Endure Heat or Cold|t|10|The target is comfortable in extreme heat or cold.
+Entangle|p|4|Plants in an area wrap around everyone there and hold them. Needs plants nearby.|Held 10 save|x
+Faerie Fire|w|4|A pale glow outlines creatures. Attacks against them get +2 in the dark, or +1 in twilight.||x
+Invisibility to Animals|n|4|Animals don't notice the targets.
+Invisibility to Undead|m|4|Undead ignore the target if they fail a save.
+Light|l|4|Makes a 20-foot globe of light that you place on a spot or object. Cast at the eyes, it blinds.|Blinded save|x
+Locate Animals or Plants|dnp|10|Shows the direction to a kind of animal or plant.
+Magical Stone|b|4|Up to three pebbles become magic. Each hits for 1d4, or 2d4 against undead.||x
+Pass Without Trace|p|10|The target leaves no tracks or scent.
+Protection from Evil|t|4|Evil attackers get -2 to hit the target, who gets +2 to saves. Summoned creatures can't touch them.||x
+Purify Food and Drink|a|10|Makes spoiled food and water safe.
+Remove Fear|c|1|Gives courage: +4 to saves against fear, and a new save for someone already afraid.|cure Afraid|x
+Sanctuary|t|4|Enemies must save to attack the target directly. It ends if the target attacks.||x
+Shillelagh|bp|2|Your staff or club becomes magic: +1 to hit, 2d4 damage.
+#P2
+Aid|m|5|Like Bless for one creature, plus 1d8 extra hit points while it lasts.|Blessed 6|x
+Augury|d|20|Shows whether an action soon will bring good or ill.
+Barkskin|tp|5|Skin turns tough as bark: AC 6, and 1 better for every four caster levels.||x
+Chant|b|10|While you keep chanting, your side gets +1 to attacks, damage and saves, and enemies get -1.|Blessed 6|x
+Charm Person or Mammal|n|5|Like Charm Person, and it works on mammals too.|Charmed save
+Detect Charm|d|10|Shows whether someone is charmed or controlled.
+Dust Devil|e|20|A small whirlwind that serves you and blows out flames.
+Enthrall|c|10|Holds a crowd's attention while you speak.
+Find Traps|d|5|You see traps, magical or mechanical, in front of you.
+Fire Trap|e|99|A closed object bursts into flame when opened.
+Flame Blade|e|4|A blade of fire appears in your hand. It does more to undead, and to things that burn easily.|atk 1d4+4|x
+Goodberry|p|10|Berries that feed a person for a day and heal a hit point.|heal 1
+Heat Metal|e|5|Metal turns burning hot. Bad news for someone in armor.
+Hold Person|c|5|Freezes one to four people in place. They can see and hear, but can't move or speak.|Held {2L} save|x
+Know Alignment|d|10|You read a creature's alignment from its aura.
+Messenger|n|10|A small animal carries your note.
+Obscurement|w|5|A misty vapor hides everyone in the area.
+Produce Flame|e|5|A flame in your palm that lights the way or can be thrown.
+Resist Fire|t|5|The target ignores normal heat, gets +3 to saves against fire, and takes half damage from it.||x
+Silence 15' Radius|g|5|No sound at all within 15 feet. Nobody inside can speak or cast spells that need words.||x
+Slow Poison|h|1|Holds back a poison for hours, giving time to find a cure.|cure Poisoned|x
+Snake Charm|n|5|Calms snakes with total hit points up to your own.
+Speak With Animals|nd|5|You talk with one kind of animal.
+Spiritual Hammer|b|5|A hammer of force strikes where you point it while you concentrate. Counts as a magic weapon.|atk 1d4+1|x
+Trip|p|5|Makes a vine, rope or stick trip those who pass.
+Warp Wood|p|5|Bends wood out of shape, such as doors, arrows or planks.
+Withdraw|t|5|Time slows for others while you think or heal yourself.
+Wyvern Watch|g|5|A misty guardian paralyzes the first intruder.
+#P3
+Animate Dead|m|10|Raises bones or bodies as skeletons or zombies that obey simple orders.||x
+Call Lightning|w|99|Calls down a bolt every ten minutes while it storms.|dmg 2d8+{L}d8 half
+Continual Light|l|6|A globe as bright as day that lasts until dispelled.
+Create Food and Water|r|99|Feeds three people a day per level.
+Cure Blindness or Deafness|m|10|Your touch cures most blindness or deafness. It can't replace lost eyes or ears.|cure Blinded|x
+Cure Disease|m|10|Your touch cures most diseases. It doesn't stop the person catching them again.||x
+Dispel Magic|t|6|Tries to end spells and magic effects in an area. Stronger casters are harder to undo.||x
+Feign Death|m|1|The target seems dead, and feels no harm while it lasts.
+Flame Walk|e|6|The target walks through normal fire unharmed.
+Glyph of Warding|g|99|A hidden sign that blasts whoever crosses it.
+Hold Animal|n|6|Freezes one to four animals in place.|Held {2L} save
+Locate Object|d|99|Shows the direction to an object you know, if it is near.
+Magical Vestment|t|10|Your robes protect you like armor, better at higher levels.
+Meld Into Stone|e|6|You step into stone and hide there.
+Negative Plane Protection|tm|10|Guards against one level-draining touch.
+Plant Growth|p|10|Plants grow into a tangle, or fields give a richer harvest.
+Prayer|b|6|Your side gets +1 to attacks, damage and saves, and enemies get -1. No need to keep going, unlike Chant.|Blessed {L}|x
+Protection from Fire|te|6|Soaks up fire damage for the target.
+Pyrotechnics|e|6|A fire bursts into blinding fireworks or thick smoke.
+Remove Curse|t|6|Lifts a curse from a person, or frees them from a cursed item. The item stays cursed.||x
+Remove Paralysis|t|6|Frees up to four creatures from paralysis or hold spells.|cure Paralyzed
+Snare|p|30|A nearly invisible trap from a vine or rope.
+Speak With Dead|d|99|A corpse answers a few questions.
+Spike Growth|p|6|Plants grow sharp spikes that wound those who walk there.
+Starshine|l|6|Soft light, as from the stars, over an area outdoors.
+Stone Shape|e|10|Shapes stone into any form you like.
+Summon Insects|n|10|A swarm stings and distracts one enemy.
+Tree|p|6|You take the form of a small tree or shrub.
+Water Breathing|e|6|The target can breathe under water.
+Water Walk|e|6|The target walks on water or mud as if on land.
+#P4
+Abjure|u|10|Sends a creature back to its own plane.
+Animal Summoning I|nu|7|Calls up to eight animals of 4 Hit Dice or less.
+Call Woodland Beings|u|99|Calls dryads, pixies, satyrs or the like.
+Cloak of Bravery|c|6|Gives courage against fear.
+Control Temperature, 10' Radius|w|7|Makes the air around you warmer or colder.
+Cure Serious Wounds|h|7|A stronger healing touch. Reversed, it causes the same wounds.|heal 2d8+1|x
+Detect Lie|d|7|You know when somebody lies.
+Divination|d|99|Gives useful advice about a goal within a week.
+Free Action|c|7|The target moves and fights normally under water and against webs, slow and hold spells.|cure Held|x
+Giant Insect|n|7|Turns insects into giant ones that obey you.
+Hallucinatory Forest|p|7|A false forest appears.
+Hold Plant|p|7|Stops plants and plant creatures from moving.
+Imbue With Spell Ability|c|99|Lends one or two of your spells to someone else.
+Lower Water|e|99|Lowers the water in an area.
+Neutralize Poison|h|7|Makes the poison in a creature or object harmless.|cure Poisoned|x
+Plant Door|p|7|Opens a path through trees or thick growth.
+Produce Fire|e|7|Sets an area ablaze for a round.
+Protection from Evil, 10' Radius|t|7|The first-level spell, for everyone near the target.
+Protection from Lightning|tw|7|Soaks up lightning damage for the target.
+Reflecting Pool|d|99|Turns a pool into a scrying mirror.
+Repel Insects|nt|10|Keeps insects ten feet away.
+Speak With Plants|p|99|You talk with plants and may ask small favors.
+Spell Immunity|t|10|The target is immune to one spell you know.
+Sticks to Snakes|p|7|Turns sticks into snakes that attack.
+Tongues|d|7|You speak and understand extra languages.
+#P5
+Air Walk|e|8|The target walks on air as if on a gentle slope.
+Animal Growth|n|8|Doubles the size and Hit Dice of up to eight animals.
+Animal Summoning II|nu|8|Calls up to six animals of 8 Hit Dice or less.
+Anti-Plant Shell|pt|8|Keeps plants and plant creatures out.
+Atonement|a|99|Lifts the burden of a misdeed that wasn't willing.
+Commune|d|99|Your deity answers a few yes-or-no questions.
+Commune With Nature|de|99|You learn about the land around you.
+Control Winds|w|8|Raises or calms the wind in a wide area.
+Cure Critical Wounds|h|8|A powerful healing touch. Reversed, it causes the same wounds.|heal 3d8+3|x
+Dispel Evil|tu|8|Sends summoned or enchanted evil creatures home.
+Flame Strike|b|8|A column of fire roars down from the sky onto one spot.|dmg 6d8 half|x
+Insect Plague|b|20|A great cloud of biting insects drives creatures away.
+Magic Font|d|99|Holy water in a font becomes a scrying mirror.
+Moonbeam|l|8|A beam of soft moonlight that shows true shapes.
+Pass Plant|p|8|You step into a tree and out of another.
+Plane Shift|s|8|Moves you and others to another plane.
+Quest|c|8|Requires a person to perform a task for you.
+Rainbow|wl|8|Makes a magic bow of light, or a bridge.
+Raise Dead|m|10|Brings a dead human, dwarf, halfling, gnome or half-elf back, if their body survives the shock. They wake weak.||x
+Spike Stones|e|6|Stone grows sharp points that wound those who walk there.
+Transmute Rock to Mud|e|8|Turns natural rock into deep mud.
+True Seeing|d|8|You see things as they are, through every illusion.
+Wall of Fire|e|8|A burning curtain that hurts all who are near or pass through.
+#P6
+Aerial Servant|u|9|Calls a strong air spirit to fetch something.
+Animal Summoning III|nu|9|Calls up to four animals of 16 Hit Dice or less.
+Animate Object|ru|9|An object comes alive and attacks at your order.
+Anti-Animal Shell|nt|10|Keeps living animals ten feet away.
+Blade Barrier|gr|9|A wall of whirling blades: 8d8 to all who pass.|dmg 8d8
+Conjure Animals|u|9|Calls mammals that fight for you.
+Conjure Fire Elemental|e|60|Calls a fire elemental that serves you.
+Find the Path|d|30|You know the shortest way to a place.
+Fire Seeds|e|10|Acorns or berries that burst into flame.
+Forbiddance|t|60|Seals an area against travel by magic and against enemies.
+Heal|h|10|Cures disease and nearly all wounds, leaving 1d4 points.
+Heroes' Feast|r|99|A feast that heals and gives courage for half a day.
+Liveoak|p|99|Turns an oak into a guardian.
+Part Water|e|99|Opens a dry path through water.
+Speak With Monsters|d|9|You talk with any creature that can speak at all.
+Stone Tell|ed|99|Stones tell you what they have seen.
+Transmute Water to Dust|e|9|Dries up a great amount of water.
+Transport Via Plants|p|9|You travel from one plant to another, any distance.
+Turn Wood|p|9|Pushes back everything made of wood.
+Wall of Thorns|pr|9|A tangle of sharp thorns that hurts all who push through.
+Weather Summoning|w|99|Calls weather that fits the season.
+Word of Recall|u|1|Takes you home at once, to a place you prepared.
+#P7
+Animate Rock|e|10|A great stone comes alive and obeys you.
+Astral Spell|s|99|You and your friends travel through the Astral Plane.
+Changestaff|pr|4|Your staff becomes a treant-like ally.
+Chariot of Sustarre|er|10|A flaming chariot carries you through the air.
+Confusion|c|10|Creatures act at random each round.
+Conjure Earth Elemental|e|99|Calls an earth elemental that serves you.
+Control Weather|w|99|Changes the local weather for hours.
+Creeping Doom|nu|10|A mass of biting insects kills all it covers.
+Earthquake|e|99|The ground shakes, cracks and brings down buildings.
+Exaction|cu|10|Demands a service of a being from another plane.
+Fire Storm|e|10|Sheets of flame fill a large area.|dmg 2d8+{L} half
+Gate|u|10|Opens a door to another plane and calls a being through.
+Holy Word|b|1|One word drives off, stuns or kills evil creatures.
+Regenerate|m|30|Lost limbs and organs grow back.
+Reincarnate|m|99|Brings a dead person back in a different body.
+Restoration|m|30|Gives back a level lost to draining.
+Resurrection|m|99|Brings back someone long dead, at full health.
+Succor|u|99|A prepared object carries its holder to your home.
+Sunray|l|4|A blinding beam that burns undead.
+Symbol|g|3|A rune that brings hopelessness, pain or persuasion.
+Transmute Metal to Wood|e|10|Turns metal armor and weapons to wood.
+Wind Walk|e|10|You and others drift through the air as mist.
+</textarea>
+<script>
+{
+// ---------- the rules, as tables ----------
+const AB = [['str', 'Strength'], ['dex', 'Dexterity'], ['con', 'Constitution'], ['int', 'Intelligence'], ['wis', 'Wisdom'], ['cha', 'Charisma']];
+// req: [min, max] for Str Dex Con Int Wis Cha before the racial change. lim: highest level per class. multi: allowed combinations.
+// ts: thief skill changes in the order of TS. ck: what the DM should check in the book.
+const RACES = {
+  Human: { req: [[3,18],[3,18],[3,18],[3,18],[3,18],[3,18]], adj: {}, lim: null, multi: [], mv: 12, t: ['Any class, with no level limit', 'May switch class once (dual-class)'] },
+  Dwarf: { req: [[8,18],[3,17],[11,18],[3,18],[3,18],[3,17]], adj: { con: 1, cha: -1 }, lim: { Cleric: 10, Fighter: 15, Thief: 12 }, multi: ['Fighter/Cleric', 'Fighter/Thief'], mv: 6, ts: [0,10,15,0,0,0,-10,-5], res: 'dwarf',
+    t: ['Sees heat in the dark to 60 feet', '+1 to hit orcs, half-orcs, goblins and hobgoblins', 'Ogres, trolls, giants and the like have -4 to hit you', 'Notices slopes, new stonework, traps and depth underground', 'Magic items not made for your class fail 20% of the time'] },
+  Elf: { req: [[3,18],[6,18],[7,18],[8,18],[3,18],[8,18]], adj: { dex: 1, con: -1 }, lim: { Cleric: 12, Fighter: 12, Mage: 15, Ranger: 15, Thief: 12 }, multi: ['Fighter/Mage', 'Fighter/Thief', 'Mage/Thief', 'Fighter/Mage/Thief'], mv: 12, ts: [5,-5,0,5,10,5,0,0],
+    t: ['Sees heat in the dark to 60 feet', '90% resistant to sleep and charm', '+1 to hit with bows, long swords and short swords', 'Spots secret doors: 1 in 6 passing, 2 in 6 searching', 'Others have -4 to notice you when alone and out of metal armor'] },
+  Gnome: { req: [[6,18],[3,18],[8,18],[6,18],[3,18],[3,18]], adj: { int: 1, wis: -1 }, lim: { Cleric: 9, Fighter: 11, Illusionist: 15, Thief: 13 }, multi: ['Fighter/Cleric', 'Fighter/Illusionist', 'Fighter/Thief', 'Cleric/Illusionist', 'Cleric/Thief', 'Illusionist/Thief'], mv: 6, ts: [0,5,10,5,5,10,-15,0], res: 'gnome',
+    t: ['Sees heat in the dark to 60 feet', '+1 to hit kobolds and goblins', 'Gnolls, bugbears, ogres, trolls, giants and the like have -4 to hit you', 'Notices slopes, unsafe stone, depth and direction underground', 'Magic items not made for your class fail 20% of the time'] },
+  'Half-elf': { req: [[3,18],[6,18],[6,18],[4,18],[3,18],[3,18]], adj: {}, lim: { Bard: 99, Cleric: 14, Druid: 9, Fighter: 14, Mage: 12, Ranger: 16, Thief: 12 }, multi: ['Fighter/Cleric', 'Fighter/Thief', 'Fighter/Druid', 'Fighter/Mage', 'Cleric/Ranger', 'Cleric/Mage', 'Mage/Thief', 'Fighter/Mage/Cleric', 'Fighter/Mage/Thief'], mv: 12, ts: [10,0,0,0,5,0,0,0],
+    t: ['Sees heat in the dark to 60 feet', '30% resistant to sleep and charm', 'Spots secret doors: 1 in 6 passing, 2 in 6 searching'] },
+  Halfling: { req: [[7,18],[7,18],[10,18],[6,18],[3,17],[3,18]], adj: { dex: 1, str: -1 }, lim: { Cleric: 8, Fighter: 9, Thief: 15 }, multi: ['Fighter/Thief'], mv: 6, ts: [5,5,5,10,15,5,-15,-5], res: 'dwarf',
+    t: ['Some see heat in the dark (ask your DM)', '+1 to hit with slings and thrown weapons', 'Others have -4 to notice you when alone and out of metal armor', 'No exceptional Strength'] },
+  Dracon: { sj: 1, req: [[11,18],[3,17],[8,18],[8,18],[8,18],[3,18]], adj: { str: 1, dex: -1 }, lim: { Cleric: 12, Fighter: 14 }, multi: ['Fighter/Cleric'], mv: 12, t: ['Centaur-like dragon folk who live and travel as a herd'], ck: 'natural armor, natural attacks, movement and multiclassing' },
+  Giff: { sj: 1, req: [[11,18],[3,17],[8,18],[3,16],[3,16],[3,18]], adj: { str: 2, int: -1 }, lim: { Fighter: 15, Thief: 10 }, multi: [], mv: 6, ac: 6, cost: 3, ts: [0,5,10,-5,-5,0,-20,5],
+    t: ['Tough hide: armor class 6 without armor', '10% resistant to magic, helpful spells included', 'Head butt for 2d6', 'Takes damage as a large creature', 'Armor costs three times as much', 'Can’t run a spelljamming helm, and can’t multiclass'] },
+  'Grommam (male)': { sj: 1, req: [[11,18],[8,18],[8,18],[3,18],[3,18],[3,18]], adj: { str: 2, dex: 2, int: -1, wis: -1 }, lim: { Fighter: 15, Thief: 15, Cleric: 10 }, multi: [], mv: 12, ts: [10,-5,-5,0,0,0,25,-5], t: ['Gorilla-like folk, superb climbers', 'Speaks with gestures'], ck: 'natural armor, movement and multiclassing' },
+  'Grommam (female)': { sj: 1, req: [[11,18],[8,18],[8,18],[3,18],[3,18],[3,18]], adj: { int: 2, wis: 2, str: -1, dex: -1 }, lim: { Cleric: 10 }, multi: [], mv: 12, ts: [10,-5,-5,0,0,0,25,-5], t: ['Gorilla-like folk, superb climbers', 'Speaks with gestures'], ck: 'natural armor, movement and other classes' },
+  Hadozee: { sj: 1, req: [[6,18],[8,18],[3,18],[3,18],[3,18],[3,16]], adj: { dex: 1, cha: -1 }, lim: { Cleric: 8, Fighter: 14, Thief: 15 }, multi: [], mv: 12, ts: [5,5,5,-5,0,0,20,-5], t: ['Skin flaps let you glide', 'Hands and feet both grip: a born deckhand'], ck: 'movement, gliding and multiclassing' },
+  Hurwaet: { sj: 1, req: [[8,18],[3,18],[3,17],[3,18],[3,18],[3,18]], adj: { wis: 1, con: -1 }, lim: { Fighter: 12, Thief: 14 }, multi: ['Fighter/Thief'], mv: 12, ac: 5, ts: [0,5,5,5,-5,0,0,0], t: ['Scaly hide: armor class 5 without armor', 'Leaps 8 feet up or 20 feet across'], ck: 'the last three thief skills, movement and multiclassing' },
+  'Lizard man': { sj: 1, req: [[8,18],[3,18],[6,18],[3,17],[3,17],[3,16]], adj: {}, lim: { Cleric: 7, Fighter: 12, Mage: 4, Thief: 11 }, multi: ['Fighter/Cleric', 'Fighter/Thief'], mv: 6, ac: 5, cost: 2, t: ['Scaly hide: armor class 5 without armor', 'Sees heat in the dark to 60 feet', 'Swims at 12 in light armor or none', 'Armor costs twice as much'], ck: 'thief skill changes and multiclassing' },
+  Rastipede: { sj: 1, req: [[8,18],[3,17],[8,18],[3,18],[3,18],[3,18]], adj: { con: 1, dex: -1 }, lim: { Fighter: 8, Mage: 4, Thief: 11, Bard: 6 }, multi: ['Fighter/Thief'], mv: 12, ac: 3, bare: 1, t: ['Shell: armor class 3', 'Can’t wear armor', 'Insect-centaur traders'], ck: 'thief skill changes, movement and multiclassing' },
+  Scro: { sj: 1, req: [[8,18],[3,18],[8,18],[3,17],[3,17],[3,18]], adj: { str: 1 }, lim: { Cleric: 5, Fighter: 15, Mage: 5, Thief: 12 }, multi: ['Fighter/Cleric', 'Fighter/Mage', 'Fighter/Thief'], mv: 12, t: ['Disciplined, well-armed orcs of wildspace'], ck: 'thief skill changes, darkvision and multiclassing' },
+  Xixchil: { sj: 1, req: [[3,18],[11,18],[8,18],[8,18],[8,18],[3,16]], adj: { dex: 1, con: 1, cha: -2 }, lim: { Fighter: 14, Mage: 5, Thief: 15 }, multi: ['Fighter/Thief'], mv: 12, ac: 5, bare: 1, t: ['Mantis-like shell: armor class 5', 'Can’t wear armor, but surgeons can fix metal plates on a fighter'], ck: 'thief skill changes, natural attacks and movement' }
+};
+// g: class group. pr: main scores. x: the name the Grimoire uses. w: allowed weapons (missing = all). ar: allowed armor
+const CLS = {
+  Fighter: { g: 'war', x: 'Fighter', min: { str: 9 }, pr: ['str'], np: ['war', 'gen'], d: 'The best at arms. Can specialize in one weapon.' },
+  Paladin: { g: 'war', x: 'Paladin', min: { str: 12, con: 9, wis: 13, cha: 17 }, pr: ['str', 'cha'], np: ['war', 'pri', 'gen'], race: ['Human'], d: 'A holy knight who must stay lawful good.' },
+  Ranger: { g: 'war', x: 'Ranger', min: { str: 13, dex: 13, con: 14, wis: 14 }, pr: ['str', 'dex', 'wis'], np: ['war', 'wiz', 'gen'], d: 'A hunter and scout who fights with two weapons.' },
+  Cleric: { g: 'pri', x: 'Priest', min: { wis: 9 }, pr: ['wis'], np: ['pri', 'gen'], w: ['Club', 'Flail', 'Mace', "Horseman's mace", 'Morning star', 'Quarterstaff', 'Sling', 'War hammer'], d: 'Heals, protects and turns undead, in any armor.' },
+  Druid: { g: 'pri', x: 'Druid', min: { wis: 12, cha: 15 }, pr: ['wis', 'cha'], np: ['pri', 'war', 'gen'], w: ['Club', 'Sickle', 'Dart', 'Spear', 'Dagger', 'Scimitar', 'Sling', 'Quarterstaff'], ar: ['No armor', 'Padded', 'Leather', 'Hide'], race: ['Human', 'Half-elf'], d: 'A priest of nature. Must be neutral.' },
+  Mage: { g: 'wiz', x: 'Wizard', min: { int: 9 }, pr: ['int'], np: ['wiz', 'gen'], w: ['Dagger', 'Dart', 'Knife', 'Quarterstaff', 'Sling'], ar: ['No armor'], d: 'Can learn every wizard spell. Fragile at first.' },
+  Specialist: { g: 'wiz', x: 'Wizard', min: { int: 9 }, pr: ['int'], np: ['wiz', 'gen'], w: ['Dagger', 'Dart', 'Knife', 'Quarterstaff', 'Sling'], ar: ['No armor'], d: 'A wizard of one school: one more spell per level, but some schools are closed.' },
+  Thief: { g: 'rog', x: 'Thief', min: { dex: 9 }, pr: ['dex'], np: ['rog', 'gen'], w: ['Club', 'Dagger', 'Dart', 'Hand crossbow', 'Knife', 'Short bow', 'Sling', 'Broad sword', 'Long sword', 'Short sword', 'Quarterstaff', 'Cutlass', 'Rapier'], ar: ['No armor', 'Padded', 'Leather', 'Studded leather', 'Elven chain'], d: 'Sneaks, climbs, opens locks and strikes from behind.' },
+  Bard: { g: 'rog', x: 'Bard', min: { dex: 12, int: 13, cha: 15 }, pr: ['dex', 'cha'], np: ['rog', 'war', 'wiz', 'gen'], ar: ['No armor', 'Padded', 'Leather', 'Studded leather', 'Ring mail', 'Hide', 'Scale mail', 'Brigandine', 'Chain mail', 'Elven chain'], noShield: 1, race: ['Human', 'Half-elf', 'Rastipede'], d: 'A bit of thief, fighter and wizard, with a song.' }
+};
+// key: [school name, specialist title, score, minimum, races, closed schools]. D5 = divination of level 5 and up
+const SCHOOLS = {
+  A: ['Abjuration', 'Abjurer', 'wis', 15, ['Human'], 'TI'], C: ['Conjuration', 'Conjurer', 'con', 15, ['Human', 'Half-elf'], 'DV'], D: ['Divination', 'Diviner', 'wis', 16, ['Human', 'Half-elf', 'Elf'], 'C'],
+  E: ['Enchantment', 'Enchanter', 'cha', 16, ['Human', 'Half-elf', 'Elf'], 'VN'], I: ['Illusion', 'Illusionist', 'dex', 16, ['Human', 'Gnome'], 'NVA'], V: ['Invocation', 'Invoker', 'con', 16, ['Human'], 'EC'],
+  N: ['Necromancy', 'Necromancer', 'wis', 16, ['Human'], 'IE'], T: ['Alteration', 'Transmuter', 'dex', 15, ['Human', 'Half-elf'], 'AN']
+};
+const SPH = { a: 'All', n: 'Animal', s: 'Astral', c: 'Charm', b: 'Combat', r: 'Creation', d: 'Divination', e: 'Elemental', g: 'Guardian', h: 'Healing', m: 'Necromantic', p: 'Plant', t: 'Protection', u: 'Summoning', l: 'Sun', w: 'Weather' };
+const ACCESS = { Cleric: ['ascbrdghmtul', 'e'], Druid: ['anehpw', 'd'], Paladin: ['bdht', ''], Ranger: ['pn', ''] };  // full, then up to level 3
+const X = (step, ...t) => ({ step, t });
+const XP = { Fighter: X(250000,0,2000,4000,8000,16000,32000,64000,125000,250000,500000), Paladin: X(300000,0,2250,4500,9000,18000,36000,75000,150000,300000,600000), Priest: X(225000,0,1500,3000,6000,13000,27500,55000,110000,225000,450000), Druid: X(750000,0,2000,4000,7500,12500,20000,35000,60000,90000,125000,200000,300000,750000,1500000), Thief: X(220000,0,1250,2500,5000,10000,20000,40000,70000,110000,160000,220000), Wizard: X(375000,0,2500,5000,10000,20000,40000,60000,90000,135000,250000,375000) };
+XP.Ranger = XP.Paladin; XP.Bard = XP.Thief;
+const HD = { war: [10, 9, 3], pri: [8, 9, 2], rog: [6, 10, 2], wiz: [4, 10, 1] };
+const SVN = [['ppd', 'Paralysis, poison, death'], ['rsw', 'Rods, staves, wands'], ['pp', 'Petrify, polymorph'], ['bw', 'Breath weapons'], ['spl', 'Spells']];
+const SV = {
+  war: [[2,14,16,15,17,17],[4,13,15,14,16,16],[6,11,13,12,13,14],[8,10,12,11,12,13],[10,8,10,9,9,11],[12,7,9,8,8,10],[14,5,7,6,5,8],[16,4,6,5,4,7],[99,3,5,4,4,6]],
+  pri: [[3,10,14,13,16,15],[6,9,13,12,15,14],[9,7,11,10,13,12],[12,6,10,9,12,11],[15,5,9,8,11,10],[18,4,8,7,10,9],[99,2,6,5,8,7]],
+  rog: [[4,13,14,12,16,15],[8,12,12,11,15,13],[12,11,10,10,14,11],[16,10,8,9,13,9],[99,9,6,8,12,7]],
+  wiz: [[5,14,11,13,15,12],[10,13,9,11,13,10],[15,11,7,9,11,8],[99,10,5,7,9,6]]
+};
+const PROF = { war: [4, 3, -2, 3, 3], wiz: [1, 6, -5, 4, 3], pri: [2, 4, -3, 4, 3], rog: [2, 4, -3, 3, 4] };  // weapons at first, one more every n levels, penalty, other skills at first, one more every n levels
+const W = ['1','2','21','32','421','422','4321','4332','43321','44322','44433','444441','555442','5554421','5555521','55555321','55555332','555553321','555553331','555554332'];
+const P = ['1','2','21','32','331','332','3321','3332','44321','44332','544321','655322','666422','6665321','6666421','7776431','7777532','8888642','9988642','9998752'];
+const SLOT = { Wizard: ['W', W], Priest: ['P', P], Druid: ['P', P],
+  Bard: ['W', ['','1','2','21','31','32','321','331','332','3321','3331','3332','33321','33331','33332','433321','443331','444332','444432','444443']],
+  Paladin: ['P', ['','','','','','','','','1','2','21','22','221','321','3211','3321','3331','3331','3332','3333']],
+  Ranger: ['P', ['','','','','','','','1','2','21','22','221','321','322','332','333','333','333','333','333']] };
+const LEARN = { 9: [4,35,6], 10: [5,40,7], 11: [5,45,7], 12: [6,50,7], 13: [6,55,9], 14: [7,60,9], 15: [7,65,11], 16: [8,70,11], 17: [8,75,14], 18: [9,85,18], 19: [9,95,99] }; // highest spell level, % to learn, most per level
+const LANG = n => n < 9 ? 1 : [2,2,2,3,3,4,4,5,6,7,8][Math.min(n, 19) - 9];
+const CARRY = [[3,5,6,7,8,10],[5,10,13,16,19,25],[7,20,29,38,46,55],[9,35,50,65,80,90],[11,40,58,76,96,110],[13,45,69,93,117,140],[15,55,85,115,145,170],[16,70,100,130,160,195],[17,85,121,157,193,220],[18,110,149,188,227,255]];
+const CARRYX = { '01': [135,174,213,252,280], 51: [160,199,238,277,305], 76: [185,224,263,302,330], 91: [235,274,313,352,380], '00': [335,374,413,452,480] };
+// thief skills
+const TS = ['Pick pockets', 'Open locks', 'Find and remove traps', 'Move silently', 'Hide in shadows', 'Detect noise', 'Climb walls', 'Read languages'], TSS = ['PP', 'OL', 'FT', 'MS', 'HS', 'DN', 'CW', 'RL'];
+const TBASE = [15,10,5,10,5,15,60,0], BBASE = [10,null,null,null,null,20,50,5];
+const TDEX = { 9: [-15,-10,-10,-20,-10], 10: [-10,-5,-10,-15,-5], 11: [-5,0,-5,-10,0], 12: [0,0,0,-5,0], 16: [0,5,0,0,0], 17: [5,10,0,5,5], 18: [10,15,5,10,10], 19: [15,20,10,15,15] };
+const TARM = { 'No armor': [5,0,0,10,5,0,10,0], Leather: [0,0,0,0,0,0,0,0], Padded: [-30,-10,-10,-20,-20,-10,-30,0], 'Studded leather': [-30,-10,-10,-20,-20,-10,-30,0], 'Elven chain': [-20,-5,-5,-10,-10,-5,-20,0] };
+const RHS = [10,15,20,25,31,37,43,49,56,63,70,77,85,93,99], RMS = [15,21,27,33,40,47,55,62,70,78,86,94,99,99,99];
+const UNDEAD = ['Skeleton, 1 HD', 'Zombie', 'Ghoul, 2 HD', 'Shadow, 3 to 4 HD', 'Wight, 5 HD', 'Ghast', 'Wraith, 6 HD', 'Mummy, 7 HD', 'Spectre, 8 HD', 'Vampire, 9 HD', 'Ghost, 10 HD', 'Lich, 11+ HD', 'Special'];
+// name, armor class, cost, weight
+const ARMOR = [['No armor',10,0,0],['Padded',8,4,10],['Leather',8,5,15],['Studded leather',7,20,25],['Ring mail',7,100,30],['Hide',6,15,30],['Scale mail',6,120,40],['Brigandine',6,120,35],['Chain mail',5,75,40],['Elven chain',5,0,15],['Splint mail',4,80,40],['Banded mail',4,200,35],['Bronze plate',4,400,45],['Plate mail',3,600,50],['Field plate',2,2000,60],['Full plate',1,4000,70]];
+const SHIELD = [['No shield',0,0,0],['Buckler',1,1,3],['Small shield',1,3,5],['Medium shield',1,7,10],['Body shield',1,10,15]];
+// name, damage, against large, speed, cost, weight, kind (m melee, b bow or crossbow, f other ranged), two hands
+const WEAPONS = [['Dagger','1d4','1d3',2,2,1,'m'],['Knife','1d3','1d2',2,.5,.5,'m'],['Short sword','1d6','1d8',3,10,3,'m'],['Long sword','1d8','1d12',5,15,4,'m'],['Broad sword','2d4','1d6+1',5,10,4,'m'],['Bastard sword','1d8','1d12',6,25,10,'m'],['Cutlass','1d6+1','1d8+1',5,12,4,'m'],['Scimitar','1d8','1d8',5,15,4,'m'],['Rapier','1d6','1d8',4,15,4,'m'],['Two-handed sword','1d10','3d6',10,50,15,'m',1],['Hand axe','1d6','1d4',4,1,5,'m'],['Battle axe','1d8','1d8',7,5,7,'m'],['Mace','1d6+1','1d6',7,8,10,'m'],["Horseman's mace",'1d6','1d4',6,5,6,'m'],['Morning star','2d4','1d6+1',7,10,12,'m'],['Flail','1d6+1','2d4',7,15,15,'m'],['War hammer','1d4+1','1d4',4,2,6,'m'],['Club','1d6','1d3',4,0,3,'m'],['Quarterstaff','1d6','1d6',4,0,4,'m',1],['Sickle','1d4+1','1d4',4,.6,3,'m'],['Spear','1d6','1d8',6,.8,5,'m'],['Trident','1d6+1','3d4',7,15,5,'m'],['Halberd','1d10','2d6',9,10,15,'m',1],['Javelin','1d6','1d6',4,.5,2,'f'],['Dart','1d3','1d2',2,.05,.5,'f'],['Sling','1d4','1d6+1',6,.05,0,'f'],['Short bow','1d6','1d6',7,30,2,'b',1],['Long bow','1d6','1d6',8,75,3,'b',1],['Hand crossbow','1d3','1d2',5,300,3,'b'],['Light crossbow','1d4','1d4',7,35,7,'b',1],['Heavy crossbow','1d4+1','1d6+1',10,50,14,'b',1],['Arquebus','1d10','1d10',15,500,10,'f',1]]
+  .map(([n, d, dl, spd, cost, wt, k, two]) => ({ n, d, dl, spd, cost, wt, k, two }));
+const GEAR = [['Arrows, 12',.6,1.5],['Backpack',2,2],['Bedroll',.1,5],['Blanket, winter',.5,3],['Block and tackle',5,5],['Candle',.01,0],['Case for scrolls',.8,.5],['Chalk',0,0],['Cloak',.8,3],['Crossbow bolts, 10',1,1],['Crowbar',.2,5],['Flint and steel',.5,0],['Grappling hook',.8,4],['Hammer',.5,2],['Holy symbol',25,0],['Holy water, vial',25,.5],['Ink, vial',8,0],['Ladder, 10 feet',.05,20],['Lantern, hooded',7,2],['Lock, good',100,1],['Manacles',30,3],['Map case',.8,.5],['Mirror, small',10,.2],['Musical instrument',5,3],['Oil, flask',.06,1],['Parchment, sheet',.1,0],['Piton',.03,.5],['Quiver',.8,1],['Rations, dry, one week',10,10],['Rope, hemp, 50 feet',1,20],['Rope, silk, 50 feet',10,8],['Sack, large',.2,.5],['Sling bullets, 10',.05,5],['Smoke powder, charge',3,.1],['Spell components pouch',1,.5],['Spellbook, blank',50,5],['Spyglass',1000,1],['Tent, small',5,10],["Thieves' tools",30,1],['Torch',.01,1],['Waterskin',.8,1],['Whistle, signal',.8,0]];
+// name, slots, score, change, groups
+const NWP = `Agriculture|1|int|0|gen;Animal handling|1|wis|-1|gen;Animal training|1|wis|0|gen;Artistic ability|1|wis|0|gen;Blacksmithing|1|str|0|gen;Brewing|1|int|0|gen;Carpentry|1|str|0|gen;Cobbling|1|dex|0|gen;Cooking|1|int|0|gen;Dancing|1|dex|0|gen;Direction sense|1|wis|1|gen;Etiquette|1|cha|0|gen;Fire-building|1|wis|-1|gen;Fishing|1|wis|-1|gen;Heraldry|1|int|0|gen;Languages, modern|1|int|0|gen;Leatherworking|1|int|0|gen;Mining|2|wis|-3|gen;Pottery|1|dex|-2|gen;Riding, airborne|2|wis|-2|gen;Riding, land|1|wis|3|gen;Rope use|1|dex|0|gen;Seamanship|1|dex|1|gen;Seamstress or tailor|1|dex|-1|gen;Singing|1|cha|0|gen;Stonemasonry|1|str|-2|gen;Swimming|1|str|0|gen;Weather sense|1|wis|-1|gen;Weaving|1|int|-1|gen;Ancient history|1|int|-1|pri rog wiz;Astrology|2|int|0|pri wiz;Engineering|2|int|-3|pri wiz;Healing|2|wis|-2|pri;Herbalism|2|int|-2|pri wiz;Languages, ancient|1|int|0|pri wiz;Local history|1|cha|0|pri rog;Musical instrument|1|dex|-1|pri rog;Navigation|1|int|-2|pri war wiz;Reading and writing|1|int|1|pri wiz;Religion|1|wis|0|pri wiz;Spellcraft|1|int|-2|pri wiz;Appraising|1|int|0|rog;Blind-fighting|2|||rog war;Disguise|1|cha|-1|rog;Forgery|1|dex|-1|rog;Gaming|1|cha|0|rog war;Gem cutting|2|dex|-2|rog wiz;Juggling|1|dex|-1|rog;Jumping|1|str|0|rog;Reading lips|2|int|-2|rog;Set snares|1|dex|-1|rog war;Tightrope walking|1|dex|0|rog;Tumbling|1|dex|0|rog;Ventriloquism|1|int|-2|rog;Animal lore|1|int|0|war;Armorer|2|int|-2|war;Bowyer and fletcher|1|dex|-1|war;Charioteering|1|dex|2|war;Endurance|2|con|0|war;Hunting|1|wis|-1|war;Mountaineering|1|||war;Running|1|con|-6|war;Survival|2|int|0|war;Tracking|2|wis|0|war;Weaponsmithing|3|int|-3|war;Heraldry, space|1|int|0|gen|sj;Navigation, wildspace|1|int|-2|pri wiz|sj;Navigation, phlogiston|1|int|-2|pri wiz|sj;Shipwright|1|dex|1|gen|sj;Signaling|1|int|2|gen|sj;Spacemanship|1|dex|1|gen|sj;Zero-gravity combat|1|int|-2|war rog|sj`
+  .split(';').map(l => { const [n, s, a, m, g, sj] = l.split('|'); return { n, s: +s, a, m: +m || 0, g: g.split(' '), sj: !!sj }; });
+// quick builds: score order, weapons, armor, shield, skills, races that suit, gear
+const QUICK = {
+  Fighter: { o: 'str con dex wis int cha', w: ['Long sword', 'Short bow', 'Dagger'], a: ['Chain mail'], s: 'Medium shield', k: ['Swimming', 'Blind-fighting', 'Spacemanship'], r: ['Human', 'Dwarf', 'Giff', 'Scro'], sp: 'Long sword' },
+  Paladin: { o: 'cha str wis con dex int', w: ['Long sword', 'Dagger'], a: ['Chain mail'], s: 'Medium shield', k: ['Riding, land', 'Religion', 'Etiquette'], r: ['Human'] },
+  Ranger: { o: 'con wis str dex int cha', w: ['Long sword', 'Short sword', 'Long bow'], a: ['Studded leather', 'Leather'], s: '', k: ['Hunting', 'Animal lore', 'Direction sense'], r: ['Human', 'Elf', 'Half-elf'] },
+  Cleric: { o: 'wis con str cha dex int', w: ['Mace', 'Sling'], a: ['Chain mail', 'Leather'], s: 'Medium shield', k: ['Healing', 'Religion', 'Spacemanship'], r: ['Human', 'Dwarf', 'Half-elf'], i: ['Holy symbol'] },
+  Druid: { o: 'wis cha con dex str int', w: ['Scimitar', 'Sling'], a: ['Leather'], s: 'Small shield', k: ['Healing', 'Animal lore', 'Weather sense'], r: ['Human', 'Half-elf'], i: ['Holy symbol'] },
+  Mage: { o: 'int dex con wis cha str', w: ['Dagger', 'Quarterstaff'], a: ['No armor'], s: '', k: ['Spellcraft', 'Reading and writing', 'Navigation, wildspace'], r: ['Human', 'Elf', 'Half-elf'] },
+  Specialist: { o: 'int dex con wis cha str', w: ['Dagger'], a: ['No armor'], s: '', k: ['Spellcraft', 'Reading and writing', 'Ancient history'], r: ['Gnome', 'Human'], sch: 'I' },
+  Thief: { o: 'dex con int str cha wis', w: ['Short sword', 'Dagger'], a: ['Leather'], s: '', k: ['Appraising', 'Tumbling', 'Rope use'], r: ['Human', 'Halfling', 'Hadozee', 'Elf'], i: ["Thieves' tools"] },
+  Bard: { o: 'cha int dex con str wis', w: ['Long sword', 'Short bow'], a: ['Leather'], s: '', k: ['Musical instrument', 'Singing', 'Local history'], r: ['Human', 'Half-elf'], i: ['Musical instrument'] }
+};
+const PICKS = { W: 'Read Magic|Detect Magic|Sleep|Magic Missile|Shield|Armor|Charm Person|Color Spray|Feather Fall|Phantasmal Force|Invisibility|Web|Mirror Image|Melf\'s Acid Arrow|Knock|Glitterdust|Blur|Fly|Haste|Slow|Lightning Bolt|Fireball|Dispel Magic|Hold Person|Spectral Force|Stoneskin|Dimension Door|Improved Invisibility|Ice Storm|Polymorph Other|Cone of Cold|Teleport|Wall of Force|Hold Monster|Shadow Magic|Disintegrate|Chain Lightning|Globe of Invulnerability|Mislead|True Seeing|Prismatic Spray|Spell Turning|Mass Invisibility|Maze|Mind Blank|Screen|Time Stop|Meteor Swarm|Wish'.split('|'),
+  P: 'Cure Light Wounds|Bless|Entangle|Command|Faerie Fire|Sanctuary|Remove Fear|Hold Person|Aid|Barkskin|Goodberry|Silence 15\' Radius|Slow Poison|Prayer|Dispel Magic|Call Lightning|Cure Disease|Summon Insects|Cure Serious Wounds|Neutralize Poison|Animal Summoning I|Free Action|Cure Critical Wounds|Flame Strike|Raise Dead|Insect Plague|Heal|Blade Barrier|Fire Seeds|Holy Word|Restoration|Fire Storm|Creeping Doom'.split('|') };
+const NAMES = [['Bram', 'Corin', 'Della', 'Edda', 'Garrick', 'Hesper', 'Ilsa', 'Jorun', 'Kestrel', 'Lark', 'Marek', 'Nerys', 'Odo', 'Petra', 'Quill', 'Rook', 'Sable', 'Tamsin', 'Ulric', 'Vesna', 'Wren', 'Yorick'], ['Ashfall', 'Brightkeel', 'Coldstar', 'Driftwood', 'Emberline', 'Farhelm', 'Graywake', 'Hullbreaker', 'Longshadow', 'Moonwright', 'Nightsail', 'Starling', 'Stormrigg', 'Thorne', 'Voidwalker', 'Wayfinder']];
+const ALIGN = ['Lawful good', 'Neutral good', 'Chaotic good', 'Lawful neutral', 'True neutral', 'Chaotic neutral', 'Lawful evil', 'Neutral evil', 'Chaotic evil'];
+
+// ---------- small helpers ----------
+const $ = q => document.querySelector(q), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), sg = n => (n < 0 ? '−' + -n : '+' + n), n0 = n => Math.round(n).toLocaleString('en');
+const lim = (v, a, b, d = a) => { const n = Math.trunc(Number(v)); return v === '' || v == null || !Number.isFinite(n) ? d : Math.max(a, Math.min(b, n)); };
+const die = n => 1 + Math.floor(Math.random() * n), any = a => a[Math.floor(Math.random() * a.length)], uid = p => p + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+const money = g => { const c = Math.round(g * 100), p = [[Math.floor(c / 100), 'gp'], [Math.floor(c % 100 / 10), 'sp'], [c % 10, 'cp']].filter(x => x[0]); return p.map(([n, k]) => `${n0(n)} ${k}`).join(' ') || '0 gp'; };
+let grp = ''; const SPELLS = [];
+for (const l of $('#spelldata').value.trim().split('\n')) { if (l[0] === '#') { grp = l; continue; } const [n, s, ct, d, fx, x] = l.split('|'); SPELLS.push({ n, s, ct: +ct, d, fx: fx || '', x: !!x, c: grp[1], l: +grp[2] }); }
+const spellOf = (c, n) => SPELLS.find(s => s.c === c && s.n === n), weapon = n => WEAPONS.find(w => w.n === n), skill = n => NWP.find(s => s.n === n), gearOf = n => GEAR.find(g => g[0] === n);
+
+// ---------- the character ----------
+const blank = () => ({ v: 1, id: uid('b'), name: '', align: 'Neutral good', race: 'Human', ab: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, pct: 50, cls: [{ c: 'Fighter', l: 1, xp: 0 }], sch: 'I', dual: false, any: false,
+  hp: { mode: 'avg', full: true, set: 8, dice: [] }, wp: {}, nwp: {}, ts: [0, 0, 0, 0, 0, 0, 0, 0], gear: { a: 'No armor', am: 0, s: 'No shield', sm: 0, x: 0 }, weps: [], bag: [], gold: 100, pay: true, book: [], mem: { W: {}, P: {} }, notes: '', put: true });
+let S = blank(), step = 'Scores', ui = { q: '', lv: { W: 1, P: 1 }, all: false, pick: '', sheet: false, list: false }, list = [];
+const STEPS = ['Scores', 'Race', 'Class', 'Level', 'Proficiencies', 'Gear', 'Spells', 'Finish'];
+// Anything opened from a file or the browser passes through here
+function tidy(d) {
+  const b = blank(), o = d && typeof d === 'object' ? d : {}, str = (v, n = 80) => String(v ?? '').slice(0, n), obj = (v, ok, hi) => Object.fromEntries(Object.entries(v || {}).filter(([k]) => ok(k)).map(([k, n]) => [k, lim(n, 0, hi)]).filter(x => x[1]));
+  b.id = str(o.id).replace(/[^\w-]/g, '') || b.id; b.name = str(o.name); b.align = ALIGN.includes(o.align) ? o.align : b.align; b.race = RACES[o.race] ? o.race : 'Human'; b.notes = str(o.notes, 4000);
+  for (const [k] of AB) b.ab[k] = lim(o.ab?.[k], 1, 25, 10);
+  b.pct = lim(o.pct, 1, 100, 50); b.sch = SCHOOLS[o.sch] ? o.sch : 'I'; b.dual = !!o.dual; b.any = !!o.any; b.pay = o.pay !== false; b.put = o.put !== false; b.gold = Math.max(0, Number(o.gold) || 0);
+  const c = (Array.isArray(o.cls) ? o.cls : []).filter(x => CLS[x?.c]).slice(0, 3).map(x => ({ c: x.c, l: lim(x.l, 1, 30, 1), xp: lim(x.xp, 0, 1e9, 0) })); if (c.length) b.cls = c;
+  b.hp = { mode: ['avg', 'max', 'roll', 'set'].includes(o.hp?.mode) ? o.hp.mode : 'avg', full: o.hp?.full !== false, set: lim(o.hp?.set, 1, 999, 8), dice: (Array.isArray(o.hp?.dice) ? o.hp.dice : []).slice(0, 3).map(r => (Array.isArray(r) ? r : []).slice(0, 30).map(n => lim(n, 1, 20, 1))) };
+  b.wp = obj(o.wp, weapon, 2); b.nwp = obj(o.nwp, skill, 9); b.ts = b.ts.map((_, i) => lim(o.ts?.[i], 0, 95));
+  const g = o.gear || {}; b.gear = { a: ARMOR.some(a => a[0] === g.a) ? g.a : 'No armor', am: lim(g.am, -5, 9, 0), s: SHIELD.some(a => a[0] === g.s) ? g.s : 'No shield', sm: lim(g.sm, -5, 9, 0), x: lim(g.x, -9, 20, 0) };
+  b.weps = (Array.isArray(o.weps) ? o.weps : []).filter(w => weapon(w?.n)).slice(0, 12).map(w => ({ n: w.n, m: lim(w.m, -5, 9, 0) }));
+  b.bag = (Array.isArray(o.bag) ? o.bag : []).filter(i => i?.n).slice(0, 150).map(i => ({ n: str(i.n), q: lim(i.q, 1, 9999, 1) }));
+  b.book = [...new Set(Array.isArray(o.book) ? o.book : [])].filter(n => spellOf('W', n)); b.mem = { W: obj(o.mem?.W, n => spellOf('W', n), 20), P: obj(o.mem?.P, n => spellOf('P', n), 20) };
+  return b;
+}
+
+// ---------- the math ----------
+const has = c => S.cls.find(x => x.c === c), race = () => RACES[S.race];
+const score = k => S.ab[k] + (race().adj[k] || 0), war = () => S.cls.some(c => CLS[c.c].g === 'war');
+const excOk = () => score('str') === 18 && war() && S.race !== 'Halfling', band = p => p <= 50 ? '01' : p <= 75 ? '51' : p <= 90 ? '76' : p <= 99 ? '91' : '00', exc = () => (excOk() ? band(S.pct) : '');
+const strRow = (n, e) => n >= 19 ? ({ 19: [3,7], 20: [3,8], 21: [4,9], 22: [4,10], 23: [5,11], 24: [6,12] }[n] || [7,14]) : n === 18 ? ({ '01': [1,3], 51: [2,3], 76: [2,4], 91: [2,5], '00': [3,6] }[e] || [1,2]) : n === 17 ? [1,1] : n === 16 ? [0,1] : n >= 8 ? [0,0] : n >= 6 ? [-1,0] : n >= 4 ? [-2,-1] : [-3,-1];
+const dexHit = n => n >= 19 ? 3 : n >= 17 ? 2 : n === 16 ? 1 : n >= 6 ? 0 : n - 6, dexAc = n => n >= 18 ? 4 : n >= 15 ? n - 14 : n >= 7 ? 0 : Math.max(-4, n - 7);
+const wisSave = n => n >= 18 ? 4 : n >= 15 ? n - 14 : n >= 8 ? 0 : n >= 5 ? -1 : n === 4 ? -2 : -3, conHp = (n, w) => n >= 17 ? (w ? Math.min(n - 14, 5) : 2) : n >= 15 ? n - 14 : n >= 7 ? 0 : n >= 4 ? -1 : -2;
+const react = n => n >= 18 ? 7 : n >= 16 ? n - 11 : n >= 13 ? n - 12 : n >= 8 ? 0 : Math.max(-5, n - 8);
+const shock = n => n >= 18 ? 99 : n >= 14 ? [88, 90, 95, 97][n - 14] : 35 + (Math.max(n, 3) - 3) * 5, revive = n => n >= 18 ? 100 : n >= 14 ? [92, 94, 96, 98][n - 14] : 40 + (Math.max(n, 3) - 3) * 5;
+const bars = (n, e) => n >= 19 ? 50 : n === 18 ? ({ '01': 20, 51: 25, 76: 30, 91: 35, '00': 40 }[e] || 16) : [0,0,0,0,0,0,0,0,1,1,2,2,4,4,7,7,10,13][n] || 0;
+const need = (c, l) => { const { t, step } = XP[CLS[c].x]; return l <= t.length ? t[l - 1] : t[t.length - 1] + (l - t.length) * step; }, levelAt = (c, xp) => { let l = 1; while (l < 30 && xp >= need(c, l + 1)) l++; return l; };
+const thac0 = (g, l) => Math.max(1, g === 'war' ? 21 - l : g === 'pri' ? 20 - 2 * Math.floor((l - 1) / 3) : g === 'rog' ? 20 - Math.floor((l - 1) / 2) : 20 - Math.floor((l - 1) / 3));
+function hpDice() {        // every hit die: [class index, level, die, fixed points]
+  const out = []; S.cls.forEach((c, i) => { const [d, last, flat] = HD[CLS[c.c].g]; for (let l = S.dual && i ? S.cls[0].l + 1 : 1; l <= c.l; l++) out.push([i, l, d, l <= last ? 0 : flat]); }); return out;
+}
+function hp() {
+  if (S.hp.mode === 'set') return S.hp.set;
+  const con = conHp(score('con'), war()); let t = 0;
+  for (const [i, l, d, flat] of hpDice()) { if (flat) { t += flat; continue; } const r = (S.hp.full && l === 1) || S.hp.mode === 'max' ? d : S.hp.mode === 'avg' ? (d + 1) / 2 : S.hp.dice[i]?.[l - 1] || 1; t += Math.max(1, r + con); }
+  return Math.max(1, Math.floor(t / (S.dual ? 1 : S.cls.length)));
+}
+function rollDice() { S.hp.dice = S.cls.map(c => { const [d, last] = HD[CLS[c.c].g]; return Array.from({ length: Math.min(c.l, last) }, () => die(d)); }); }
+function saves() {
+  const rows = S.cls.map(c => SV[CLS[c.c].g].find(r => c.l <= r[0]).slice(1)), o = Object.fromEntries(SVN.map(([k], i) => [k, Math.min(...rows.map(r => r[i]))]));
+  const b = Math.floor(score('con') / 3.5); if (race().res) { o.rsw -= b; o.spl -= b; } if (has('Paladin')) for (const k in o) o[k] -= 2;
+  for (const k in o) o[k] = Math.max(1, o[k]); return o;
+}
+const armorRow = () => ARMOR.find(a => a[0] === S.gear.a), shieldRow = () => SHIELD.find(a => a[0] === S.gear.s);
+const ac = () => { const a = armorRow(), r = race(), worn = r.bare || a[0] === 'No armor' ? 10 : a[1]; return Math.max(-10, Math.min(r.ac ?? 10, worn - (worn < 10 ? S.gear.am : 0)) - dexAc(score('dex')) - (shieldRow()[1] ? 1 + S.gear.sm : 0) - S.gear.x); };
+const th = () => Math.min(...S.cls.map(c => thac0(CLS[c.c].g, c.l)));
+const canSpec = () => S.any || (S.cls.length === 1 && S.cls[0].c === 'Fighter');
+const penalty = () => Math.max(...S.cls.map(c => PROF[CLS[c.c].g][2]));
+function strike(w) {       // what the weapon adds on top of Strength and Dexterity, which the Grimoire adds by itself
+  const p = S.wp[w.n] || 0, x = weapon(w.n), h = (S.race === 'Elf' && /^(Short bow|Long bow|Long sword|Short sword)$/.test(w.n)) || (S.race === 'Halfling' && /^(Sling|Dart|Javelin)$/.test(w.n)) ? 1 : 0, sp = p === 2 && x.k === 'm';
+  const own = w.m + h + (sp ? 1 : 0) + (p ? 0 : penalty()), dm = w.m + (sp ? 2 : 0), far = x.k !== 'm', [sh, sd] = strRow(score('str'), exc());
+  return { own, dm, far, hit: own + (far ? dexHit(score('dex')) : sh), dmg: dm + (far ? 0 : sd), n: w.n + (w.m ? ' ' + (w.m > 0 ? '+' : '') + w.m : ''), p };
+}
+const attacks = w => { const c = S.cls.find(x => CLS[x.c].g === 'war'), l = c ? c.l : 0, i = l >= 13 ? 2 : l >= 7 ? 1 : 0; if (/bow$/.test(w.n) && !/cross/.test(w.n)) return '2 a round'; if (w.n === 'Dart') return '3 a round'; if (/Knife|Dagger/.test(w.n) && !c) return '1 a round (2 thrown)'; if (/cross|Arq/.test(w.n)) return /Heavy/.test(w.n) ? '1 every 2 rounds' : /Arq/.test(w.n) ? '1 every 3 rounds' : '1 a round'; return ((S.wp[w.n] === 2 ? ['3 every 2 rounds', '2 a round', '5 every 2 rounds'] : ['1 a round', '3 every 2 rounds', '2 a round'])[i]); };
+const wpSlots = () => Math.max(...S.cls.map(c => PROF[CLS[c.c].g][0])) + Math.max(...S.cls.map(c => Math.floor(c.l / PROF[CLS[c.c].g][1])));
+const nwpSlots = () => Math.max(...S.cls.map(c => PROF[CLS[c.c].g][3])) + Math.max(...S.cls.map(c => Math.floor(c.l / PROF[CLS[c.c].g][4]))) + LANG(score('int'));
+const wpCost = n => (S.wp[n] === 2 ? (/Short bow|Long bow/.test(n) ? 3 : 2) : 1), wpUsed = () => Object.keys(S.wp).reduce((a, n) => a + wpCost(n), 0);
+const free = s => s.n === 'Tracking' && has('Ranger'), mine = s => s.g.some(g => S.cls.some(c => CLS[c.c].np.includes(g))), nwpCost = s => (free(s) ? 0 : s.s + (mine(s) ? 0 : 1));
+const nwpUsed = () => Object.entries(S.nwp).reduce((a, [n, k]) => { const s = skill(n); return a + nwpCost(s) + k - 1; }, 0), nwpScore = s => s.a ? score(s.a) + s.m + (S.nwp[s.n] || 1) - 1 + (free(s) ? Math.floor(has('Ranger').l / 3) : 0) : null;
+// thief skills
+const sneak = () => has('Thief') || has('Bard'), tsPool = () => { const t = has('Thief'), b = has('Bard'); return t ? 60 + 30 * (t.l - 1) : b ? 20 + 15 * (b.l - 1) : 0; }, tsCap = () => (has('Thief') ? 30 + 15 * (has('Thief').l - 1) : 95);
+const armorFor = i => TARM[S.gear.a]?.[i];
+function tsRow(i) { const base = (has('Thief') ? TBASE : BBASE)[i]; if (base == null) return null; const d = score('dex'), k = d >= 19 ? 19 : d <= 9 ? 9 : d, a = armorFor(i); if (a == null) return { no: 1, base }; return { v: Math.max(0, Math.min(95, base + (race().ts?.[i] || 0) + (TDEX[k]?.[i] || 0) + a + S.ts[i])), base }; }
+function rangerSkill() { const r = has('Ranger'); if (!r || !['No armor', 'Padded', 'Leather', 'Studded leather', 'Elven chain'].includes(S.gear.a)) return null; const l = Math.min(r.l, 15) - 1, d = Math.min(19, Math.max(9, score('dex'))); const f = (t, i) => Math.max(0, Math.min(99, t[l] + (race().ts?.[i] || 0) + (TDEX[d]?.[i] || 0) + (S.gear.a === 'No armor' || S.gear.a === 'Elven chain' ? TARM[S.gear.a][i] : 0))); return [f(RHS, 4), f(RMS, 3)]; }
+// spells
+function slots() {
+  const out = {};
+  for (const c of S.cls) {
+    const t = SLOT[CLS[c.c].x]; if (!t) continue; let r = [...(t[1][Math.min(20, c.l) - 1] || '')].map(Number);
+    if (CLS[c.c].g === 'pri') { const w = score('wis'); [[13,0],[14,0],[15,1],[16,1],[17,2],[18,3]].forEach(([n, i]) => { if (w >= n && r[i]) r[i]++; }); r = r.slice(0, w >= 18 ? 7 : w >= 17 ? 6 : 5); }
+    if (t[0] === 'W') { if (c.c === 'Specialist') r = r.map(n => n + 1); const L = LEARN[Math.min(19, score('int'))]; r = r.slice(0, L ? L[0] : 0); }
+    out[t[0]] = r.map((n, i) => n + (out[t[0]]?.[i] || 0)).concat((out[t[0]] || []).slice(r.length));
+  }
+  return out;
+}
+const closed = s => has('Specialist') && s.n !== 'Cantrip' && [...s.s].some(x => SCHOOLS[S.sch][5].includes(x) && (x !== 'D' || s.l >= 5));
+const access = s => S.cls.some(c => { const a = ACCESS[c.c]; return a && [...s.s].some(x => a[0].includes(x) || (a[1].includes(x) && s.l <= 3)); });
+const allowed = s => S.any || (s.c === 'W' ? !closed(s) : access(s)), memAt = (b, l) => Object.entries(S.mem[b]).reduce((a, [n, k]) => a + (spellOf(b, n).l === l ? k : 0), 0);
+const special = l => Object.entries(S.mem.W).some(([n]) => { const s = spellOf('W', n); return s.l === l && s.s.includes(S.sch); });
+// gold and weight
+const wearCost = (row, k) => row[2] * (k ? race().cost || 1 : 1), itemCost = i => (gearOf(i.n)?.[1] || 0) * i.q;
+const spent = () => (S.pay ? wearCost(armorRow(), 1) + shieldRow()[2] + S.weps.reduce((a, w) => a + weapon(w.n).cost, 0) + S.bag.reduce((a, i) => a + itemCost(i), 0) : 0), left = () => S.gold - spent();
+const weight = () => armorRow()[3] + shieldRow()[3] + S.weps.reduce((a, w) => a + weapon(w.n).wt, 0) + S.bag.reduce((a, i) => a + (gearOf(i.n)?.[2] || 0) * i.q, 0);
+function load() { const s = score('str'), t = exc() ? CARRYX[exc()] : s >= 19 ? CARRYX['00'].map(x => x + 150) : CARRY.find(r => s <= r[0]).slice(1), w = weight(), i = t.findIndex(x => w <= x), m = race().mv, mv = m === 6 ? [6,4,3,2,1] : [12,9,6,3,1]; return { w, i: i < 0 ? 5 : i, n: ['Unburdened', 'Light load', 'Moderate load', 'Heavy load', 'Severe load', 'Too much to carry'][i < 0 ? 5 : i], mv: i < 0 ? 0 : mv[i], free: t[0] }; }
+// what is allowed
+const reqOk = (r = S.race) => AB.filter(([k], i) => S.ab[k] < RACES[r].req[i][0] || S.ab[k] > RACES[r].req[i][1]).map(([k, n]) => { const q = RACES[r].req[AB.findIndex(a => a[0] === k)]; return `${n} ${S.ab[k] < q[0] ? 'at least ' + q[0] : 'at most ' + q[1]}`; });
+function cap(c) { const r = race(); if (!r.lim) return 30; if (c === 'Specialist') return S.sch === 'I' && r.lim.Illusionist ? r.lim.Illusionist : SCHOOLS[S.sch][4].includes(S.race) ? r.lim.Mage || 0 : 0; return r.lim[c] || 0; }
+const schoolWhy = k => { const s = SCHOOLS[k], o = []; if (!s[4].includes(S.race)) o.push(`${s[4].join(' or ')} only`); if (score(s[2]) < s[3]) o.push(`needs ${AB.find(a => a[0] === s[2])[1]} ${s[3]}`); return o; };
+function why(c) {
+  const o = []; if (c === 'Specialist') { if (!Object.keys(SCHOOLS).some(k => !schoolWhy(k).length)) o.push('no school fits this race and these scores'); } else if ((CLS[c].race && !CLS[c].race.includes(S.race)) || !cap(c)) o.push(`not open to ${S.race === 'Human' ? 'humans' : 'this race'}`);
+  for (const [k, v] of Object.entries(CLS[c].min)) if (score(k) < v) o.push(`needs ${AB.find(a => a[0] === k)[1]} ${v}`); return o;
+}
+const canUse = n => { const ok = c => !CLS[c.c].w || CLS[c.c].w.includes(n), p = S.cls.filter(c => CLS[c.c].g === 'pri'); return S.any || (p.length ? p.every(ok) : S.cls.some(ok)); };   // priests keep their weapon rules in any combination
+const armorWhy = n => { if (n === 'No armor') return ''; if (race().bare) return 'your race can’t wear armor'; for (const c of S.cls) { const a = CLS[c.c].ar; if (a && !a.includes(n)) { if (CLS[c.c].g === 'wiz') { if (n !== 'Elven chain' || !war()) return 'you can’t cast wizard spells in it'; } else if (c.c === 'Thief' && S.cls.length > 1) return 'no thief skills in it'; else return `not for a ${c.c.toLowerCase()}`; } } return ''; };
+function checks() {
+  const o = [], add = (s, t) => o.push({ s, t }); if (!S.any) {
+    const r = reqOk(); if (r.length) add('Race', `${S.race} needs ${r.join(', ')} (before racial changes).`);
+    for (const c of S.cls) { const w = c.c === 'Specialist' ? [...schoolWhy(S.sch), ...why(c.c).filter(x => /needs/.test(x))] : why(c.c); if (w.length) add('Class', `${c.c === 'Specialist' ? SCHOOLS[S.sch][1] : c.c}: ${w.join(', ')}.`); else if (c.l > cap(c.c)) add('Level', `${S.race} ${c.c.toLowerCase()}s stop at level ${cap(c.c)}.`); }
+    if (has('Paladin') && S.align !== 'Lawful good') add('Finish', 'Paladins must be lawful good.'); if (has('Druid') && S.align !== 'True neutral') add('Finish', 'Druids must be true neutral.'); if (has('Ranger') && !/good/i.test(S.align)) add('Finish', 'Rangers must be good.'); if (has('Bard') && !/neutral/i.test(S.align)) add('Finish', 'Bards must have a neutral part in their alignment.'); if (has('Thief') && S.align === 'Lawful good') add('Finish', 'Thieves can’t be lawful good.');
+    if (S.dual && S.cls[1]) { for (const k of CLS[S.cls[0].c].pr) if (score(k) < 15) add('Class', `Switching class needs ${k.toUpperCase()} 15 for the first class.`); for (const k of CLS[S.cls[1].c].pr) if (score(k) < 17) add('Class', `Switching class needs ${k.toUpperCase()} 17 for the second class.`); }
+  }
+  const w = wpSlots() - wpUsed(), n = nwpSlots() - nwpUsed(); if (w < 0) add('Proficiencies', `${-w} weapon proficiency slot${w < -1 ? 's' : ''} too many.`); if (n < 0) add('Proficiencies', `${-n} nonweapon proficiency slot${n < -1 ? 's' : ''} too many.`);
+  if (Object.values(S.wp).includes(2) && !canSpec()) add('Proficiencies', 'Only single-class fighters can specialize in a weapon.');
+  if (sneak()) { const t = tsPool() - S.ts.reduce((a, b) => a + b, 0); if (t) add('Proficiencies', t > 0 ? `${t} thief skill points left to spend.` : `${-t} thief skill points too many.`); }
+  if (armorWhy(S.gear.a)) add('Gear', `${S.gear.a}: ${armorWhy(S.gear.a)}.`); if (S.gear.s !== 'No shield' && (has('Bard') || S.cls.every(c => ['Thief', 'Mage', 'Specialist'].includes(c.c)))) add('Gear', 'Your class can’t use a shield.');
+  for (const x of S.weps) if (!canUse(x.n)) add('Gear', `Your class can’t use a ${x.n.toLowerCase()}.`); if (left() < -.001) add('Gear', `You spent ${money(-left())} too much.`); if (!S.weps.length) add('Gear', 'No weapon yet.'); if (load().i === 5) add('Gear', 'That is more than you can carry.');
+  const sl = slots(); for (const b of ['W', 'P']) { const t = sl[b] || []; for (let l = 1; l <= 9; l++) { const m = memAt(b, l), k = t[l - 1] || 0; if (m > k) add('Spells', `Too many level ${l} spells: ${m} of ${k}.`); else if (m < k) add('Spells', `${k - m} level ${l} ${b === 'W' ? 'wizard' : 'priest'} slot${k - m > 1 ? 's' : ''} empty.`); } }
+  const c2 = Object.keys(S.mem.W).filter(n => closed(spellOf('W', n))); if (c2.length && !S.any) add('Spells', `Closed to your school: ${c2.join(', ')}.`); const c3 = Object.keys(S.mem.P).filter(n => !access(spellOf('P', n))); if (c3.length && !S.any) add('Spells', `Outside your spheres: ${c3.join(', ')}.`);
+  if (sl.W && has('Specialist')) sl.W.forEach((k, i) => { if (k && memAt('W', i + 1) >= k && !special(i + 1)) add('Spells', `One level ${i + 1} spell must be from your own school.`); });
+  if (!S.name.trim()) add('Finish', 'No name yet.'); return o;
+}
+const clsText = () => S.cls.map(c => (c.c === 'Specialist' ? SCHOOLS[S.sch][1] : c.c) + ' ' + c.l).join(S.dual ? ', then ' : ' / ');
+function traits() {
+  const o = [...race().t]; if (race().res) o.push(`+${Math.floor(score('con') / 3.5)} to saves against spells, rods, staves and wands (already counted)${race().res === 'dwarf' ? ', and against poison (not counted)' : ''}`); if (race().ck) o.push(`Check with your DM: ${race().ck}`);
+  const c = [], hl = Math.max(0, ...S.cls.filter(x => ['wiz', 'pri'].includes(CLS[x.c].g)).map(x => x.l));
+  if (has('Paladin')) c.push('+2 to all saves (already counted)', 'Senses evil to 60 feet', `Heals ${2 * has('Paladin').l} points a day by touch`, 'Immune to disease', 'Evil creatures nearby have -1 to hit'); if (has('Ranger')) c.push('Fights with two weapons without penalty in light armor', '+4 to hit one chosen enemy kind', 'Calms wild animals');
+  if (has('Druid')) c.push('+2 to saves against fire and lightning', ...(has('Druid').l >= 3 ? ['Knows plants, animals and pure water; leaves no trail'] : []), ...(has('Druid').l >= 7 ? ['Takes animal form three times a day'] : []));
+  if (has('Thief')) c.push(`Backstab: +4 to hit, damage ×${Math.min(5, 2 + Math.floor((has('Thief').l - 1) / 4))}`); if (has('Bard')) c.push('Can inspire allies and counter songs', `${5 * has('Bard').l}% to know the history of a magic item`);
+  if (hl && S.race !== 'Giff') c.push(`At a major helm: ship’s rating ${Math.floor(hl / 2)}`); return [o, c];
+}
+function turn() { const p = has('Cleric')?.l || (has('Paladin')?.l >= 3 ? has('Paladin').l - 2 : 0); if (!p) return ''; const col = p <= 9 ? p - 1 : p <= 11 ? 9 : p <= 13 ? 10 : 11, need = [20, 19, 16, 13, 10, 7, 4, 'T', 'T', 'D']; return UNDEAD.map((n, i) => (col - i + 4 < 0 ? '' : [n, need[Math.min(9, col - i + 4)]])).filter(Boolean); }
+
+// ---------- the file for the Grimoire ----------
+function readFx(s) { const w = s.split(/\s+/).filter(Boolean); if (!w.length) return { k: '', x: '', r: '', sv: '' }; const sv = ['save', 'half'].includes(w.at(-1)) ? w.pop() : ''; return ['heal', 'dmg', 'atk', 'cure'].includes(w[0]) ? { k: w[0], x: w.slice(1).join(' '), r: '', sv } : { k: 'cond', x: w[0], r: w[1] || '', sv }; }
+function fileOf() {
+  const h = hp(), bag = [], put = (n, note) => { for (let i = 0; note && i < 6; i++) { let cut = note.length <= 78 ? note.length : note.lastIndexOf(', ', 78); if (cut < 1) cut = 78; bag.push({ n: i ? `${n} (${i + 1})` : n, q: 1, w: 0, note: note.slice(0, cut) }); note = note.slice(cut).replace(/^, /, ''); } }, worn = 'Worn (already counted in AC)';
+  if (S.gear.a !== 'No armor') bag.push({ n: S.gear.a + (S.gear.am ? ` +${S.gear.am}` : ''), q: 1, w: armorRow()[3], note: worn }); if (S.gear.s !== 'No shield') bag.push({ n: S.gear.s + (S.gear.sm ? ` +${S.gear.sm}` : ''), q: 1, w: shieldRow()[3], note: worn });
+  for (const i of S.bag) bag.push({ n: i.n, q: i.q, w: gearOf(i.n)?.[2] || 0, note: '' });
+  if (S.put) { put('Notes: race', `${S.race}, ${S.align.toLowerCase()}, move ${load().mv}`); put('Notes: proficiencies', Object.keys(S.nwp).map(n => { const v = nwpScore(skill(n)); return n.replace(',', '') + (v == null ? '' : ' ' + v); }).join(', ')); if (sneak()) put('Notes: thief skills', TSS.map((t, i) => { const r = tsRow(i); return r && !r.no ? `${t} ${r.v}` : ''; }).filter(Boolean).join(', ')); }
+  let cp = Math.max(0, Math.round(left() * 100)); const coins = { pp: 0, gp: Math.floor(cp / 100), ep: 0, sp: Math.floor(cp % 100 / 10), cp: cp % 10 };
+  const sp = (c, n, m) => { const s = spellOf(c, n); return { n: s.n, c, l: s.l, ct: s.ct, mem: m, used: 0, ...(!s.x && { d: s.d }), fx: readFx(s.fx) }; }, sl = slots();
+  const spells = [...(sl.W ? [...new Set([...S.book, ...Object.keys(S.mem.W)])].map(n => sp('W', n, S.mem.W[n] || 0)) : []), ...(sl.P ? Object.keys(S.mem.P).map(n => sp('P', n, S.mem.P[n])) : [])].sort((a, b) => (b.mem > 0) - (a.mem > 0) || a.l - b.l).slice(0, 80);
+  const weps = S.weps.map((w, i) => { const x = weapon(w.n), k = strike(w); return { id: 'w' + i, n: k.n, dice: x.d, spd: Math.max(0, x.spd - Math.max(0, w.m)), far: k.far, hit: k.own, dmg: k.dm }; });
+  return { app: 'grimoire-character', v: 30, savedAt: Date.now(), unit: { kind: 'pc', side: 'us', name: S.name.trim() || 'Unnamed', max: h, hp: h, ac: ac(), th: th(), speed: weps[0]?.spd ?? 1, w: weps[0]?.id || '', cond: [], sv: saves(), weps, cls: [...S.cls].sort((a, b) => (b.c === 'Ranger') - (a.c === 'Ranger')).map(c => ({ c: CLS[c.c].x, l: c.l, xp: c.xp })), ab: Object.fromEntries(AB.map(([k]) => [k, score(k)])), exc: exc(), spec: !!has('Specialist'), spells, coins, bag }, builder: S };
+}
+
+// ---------- building one quickly ----------
+const roll4 = () => { const d = [die(6), die(6), die(6), die(6)].sort((a, b) => a - b); return d[1] + d[2] + d[3]; }, roll3 = () => die(6) + die(6) + die(6);
+function arrange(vals, c) { const o = (QUICK[c] || QUICK.Fighter).o.split(' '), v = [...vals].sort((a, b) => b - a), r = {}; o.forEach((k, i) => { r[k] = v[i]; }); return r; }
+function quick(c, level = 1) {
+  const q = QUICK[c], old = S; S = blank(); S.id = old.id; S.name = old.name; S.any = old.any; if (q.sch) S.sch = q.sch; S.race = any(q.r); S.cls = [{ c, l: level, xp: need(c, level) }]; const fit = q.r.filter(x => { S.race = x; return cap(c) >= level; }); S.race = any(fit.length ? fit : q.r);
+  const mins = { ...CLS[c].min }; if (c === 'Specialist') mins[SCHOOLS[S.sch][2]] = Math.max(mins[SCHOOLS[S.sch][2]] || 0, SCHOOLS[S.sch][3]);
+  const ok = () => !reqOk().length && Object.entries(mins).every(([k, v]) => score(k) >= v);
+  for (let i = 0; i < 300; i++) { S.ab = arrange(Array.from({ length: 6 }, roll4), c); if (ok()) break; }
+  if (!ok()) AB.forEach(([k], i) => { const [a, b] = race().req[i]; S.ab[k] = Math.max(a, Math.min(b, Math.max(S.ab[k], (mins[k] || 0) - (race().adj[k] || 0)))); });
+  S.pct = die(100); S.align = c === 'Paladin' ? 'Lawful good' : c === 'Druid' ? 'True neutral' : 'Neutral good'; S.gold = startGold(); rollDice();
+  let n = wpSlots(); for (const w of q.w) if (n > 0) { S.wp[w] = 1; n--; } if (q.sp && n > 0) { S.wp[q.sp] = 2; }
+  for (const w of q.w) { S.weps.push({ n: w, m: 0 }); if (left() < 0 || load().i > 2) S.weps.pop(); } if (!S.weps.length) S.weps.push({ n: any(['Club', 'Quarterstaff'].filter(canUse)), m: 0 });
+  for (const a of q.a) { S.gear.a = race().bare ? 'No armor' : a; if (left() >= 0 && load().i < 3 && !(race().ac && armorRow()[1] >= race().ac)) break; S.gear.a = 'No armor'; } if (q.s) { S.gear.s = q.s; if (left() < 0 || load().i > 2) S.gear.s = 'No shield'; }
+  for (const i of [...(q.i || []), 'Backpack', 'Rations, dry, one week', 'Waterskin', 'Rope, hemp, 50 feet', ...(S.weps.some(w => /bow$/.test(w.n)) ? ['Arrows, 12'] : []), ...(S.weps.some(w => w.n === 'Sling') ? ['Sling bullets, 10'] : [])]) { S.bag.push({ n: i, q: 1 }); if (left() < 0 || load().i > 2) S.bag.pop(); }
+  if (c === 'Ranger') S.nwp.Tracking = 1; for (const k of [...q.k, 'Spacemanship', 'Swimming', 'Direction sense', 'Cooking', 'Rope use', 'Signaling', 'Fire-building']) if (!S.nwp[k] && nwpUsed() + nwpCost(skill(k)) <= nwpSlots()) S.nwp[k] = 1;
+  spread(); fillSpells();
+}
+function startGold() { const g = S.cls.map(c => CLS[c.c].g); const d = (n, s) => { let t = 0; for (let i = 0; i < n; i++) t += die(s); return t; }; return 10 * (g.includes('war') ? d(5, 4) : g.includes('pri') ? d(3, 6) : g.includes('rog') ? d(2, 6) : d(1, 4) + 1); }
+function spread() { if (!sneak()) return; S.ts = S.ts.map(() => 0); let n = tsPool(), go = true; const order = has('Thief') ? [2, 1, 3, 4, 6, 5, 0, 7] : [6, 0, 5, 7]; while (n > 0 && go) { go = false; for (const i of order) { const r = tsRow(i), k = Math.min(5, n); if (n > 0 && S.ts[i] + k <= tsCap() && (!r || r.no || r.v < 95)) { S.ts[i] += k; n -= k; go = true; } } } }
+function fillSpells() {
+  const sl = slots(); S.mem = { W: {}, P: {} };
+  for (const b of ['W', 'P']) (sl[b] || []).forEach((k, i) => {
+    const l = i + 1; if (!k) return; const good = PICKS[b].filter(n => { const s = spellOf(b, n); return s && s.l === l && allowed(s); }), rest = SPELLS.filter(s => s.c === b && s.l === l && allowed(s) && !good.includes(s.n)).map(s => s.n);
+    let from = [...good, ...rest]; if (b === 'W') { const own = has('Specialist') ? from.filter(n => spellOf('W', n).s.includes(S.sch)).slice(0, 2) : []; for (const n of [...own, ...from.slice(0, l === 1 ? 6 : Math.max(3, k))]) if (!S.book.includes(n)) S.book.push(n); from = [...own, ...from.filter(n => S.book.includes(n) && !own.includes(n) && !/^(Read|Detect) Magic$/.test(n))]; }
+    for (let j = 0; j < k && from.length; j++) { const n = from[j % from.length]; S.mem[b][n] = (S.mem[b][n] || 0) + 1; }
+  });
+}
+
+// ---------- the screen ----------
+const btn = (a, v, t, c = '', x = '') => `<button data-a="${a}" data-v="${esc(v)}" class="${c}" ${x}>${t}</button>`, ck = (f, t, v) => `<label class="ck"><input type="checkbox" id="f-${f}" data-f="${f}" ${v ? 'checked' : ''}>${t}</label>`;
+const field = (t, f, v, x = 'type="number"') => `<label>${t}<input id="f-${f}" data-f="${f}" value="${esc(v)}" ${x}></label>`, pick = (t, f, v, o) => `<label>${t}<select id="f-${f}" data-f="${f}">${o.map(([k, n]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+const step2 = (a, v, n, less, more) => `${btn(a, v + '|-1', '−', 'sq', (less ? '' : 'disabled') + ' aria-label="Less"')}<span class="q">${n}</span>${btn(a, v + '|1', '+', 'sq', (more ? '' : 'disabled') + ' aria-label="More"')}`;
+function gives(k) {
+  const n = score(k), o = []; if (k === 'str') { const [h, d] = strRow(n, exc()); if (h) o.push(sg(h) + ' to hit'); if (d) o.push(sg(d) + ' damage'); o.push(`bend bars ${bars(n, exc())}%`); }
+  if (k === 'dex') { if (dexHit(n)) o.push(sg(dexHit(n)) + ' to hit at range'); if (dexAc(n)) o.push(`armor class ${sg(-dexAc(n))}`); } if (k === 'con') { const h = conHp(n, war()); if (h) o.push(sg(h) + ' HP a level'); o.push(`system shock ${shock(n)}%, revival ${revive(n)}%`); }
+  if (k === 'int') { o.push(`${LANG(n)} extra language${LANG(n) > 1 ? 's' : ''} or proficiencies`); if (LEARN[Math.min(n, 19)]) o.push(`wizard spells to level ${LEARN[Math.min(n, 19)][0]}`); } if (k === 'wis') { if (wisSave(n)) o.push(sg(wisSave(n)) + ' to saves against mind magic'); if (n >= 13) o.push('bonus priest spells'); } if (k === 'cha' && react(n)) o.push(sg(react(n)) + ' to reactions');
+  const t = o.join(', '); return t ? t[0].toUpperCase() + t.slice(1) : 'No bonus';
+}
+const view = {
+  Scores: () => `<h1>Roll your scores</h1><div class="row gap">${btn('roll', 4, 'Roll 4d6, drop the lowest', 'go')}${btn('roll', 3, 'Roll 3d6')}${btn('best', '', `Best order for a ${esc((S.cls[0].c === 'Specialist' ? 'wizard' : S.cls[0].c).toLowerCase())}`)}</div>
+    <p class="dim gap">Rolled real dice? Type the numbers in. To trade two scores, press Swap on both.</p>
+    <div class="abs">${AB.map(([k, n], i) => `<div class="ab ${ui.pick === k ? 'pick' : ''}"><h3>${n}</h3><span class="num">${score(k)}${k === 'str' && excOk() ? `<small style="font-size:.5em">/${String(S.pct % 100).padStart(2, '0')}</small>` : ''}</span><div class="row"><input id="f-ab.${k}" data-f="ab.${k}" type="number" min="3" max="18" value="${S.ab[k]}" aria-label="${n} rolled">${btn('swap', k, 'Swap', ui.pick === k ? 'on' : '')}</div><p class="dim">${race().adj[k] ? `${sg(race().adj[k])} from ${esc(S.race)}. ` : ''}${gives(k)}</p></div>`).join('')}</div>
+    ${excOk() ? `<div class="row gap"><div style="width:220px">${field('Exceptional strength (1 to 100)', 'pct', S.pct, 'type="number" min="1" max="100"')}</div>${btn('pct', '', 'Roll d100', '', 'style="align-self:end"')}</div>` : ''}
+    <h2 class="sec">In a hurry?</h2><p class="dim gap">Pick a class and get a complete character: scores, race, skills, gear and spells. Then change anything you like. This replaces what is here now.</p><div class="row gap">${Object.keys(CLS).map(c => btn('quick', c, c === 'Specialist' ? 'Illusionist' : c)).join('')}</div>`,
+  Race: () => { const c = ([n, r]) => { const w = reqOk(n), ad = Object.entries(r.adj).map(([k, v]) => `${sg(v)} ${AB.find(a => a[0] === k)[1]}`).join(', '); return btn('race', n, `<strong>${esc(n)}</strong><span class="dim">${ad || 'No score changes'}</span><span>${r.lim ? Object.entries(r.lim).map(([k, v]) => k + (v < 99 ? ' ' + v : '')).join(', ') : 'Every class, no limit'}</span>${w.length ? `<span class="bad">Needs ${w.join(', ')}</span>` : ''}`, `card ${S.race === n ? 'on' : ''} ${w.length && !S.any ? 'no' : ''}`); }, l = Object.entries(RACES);
+    return `<h1>Choose a race</h1><p class="dim gap">The numbers after each class are the highest level that race can reach.</p><div class="cards">${l.filter(x => !x[1].sj).map(c).join('')}</div><h2 class="sec">From wildspace</h2><p class="dim gap">From The Complete Spacefarer’s Handbook. Ask your DM first.</p><div class="cards">${l.filter(x => x[1].sj).map(c).join('')}</div><h2 class="sec">${esc(S.race)} traits</h2><ul class="gap">${traits()[0].map(t => `<li>${esc(t)}</li>`).join('')}</ul>`; },
+  Class: () => { const multi = !S.dual && S.cls.length > 1, r = race();
+    return `<h1>Choose a class</h1><div class="cards">${Object.entries(CLS).map(([n, c]) => { const w = why(n); return btn('cls', n, `<strong>${n === 'Specialist' ? 'Specialist wizard' : n}</strong><span>${c.d}</span>${w.length ? `<span class="bad">${esc(w.join(', ').replace(/^./, x => x.toUpperCase()))}</span>` : `<span class="dim">d${HD[c.g][0]} hit points a level${cap(n) < 30 ? `, up to level ${cap(n) === 99 ? 'any' : cap(n)}` : ''}</span>`}`, `card ${!multi && S.cls[0].c === n ? 'on' : ''} ${w.length && !S.any ? 'no' : ''}`); }).join('')}</div>
+    ${r.multi.length ? `<h2 class="sec">Two or three classes at once</h2><p class="dim gap">XP is split between them, and hit points are averaged.</p><div class="row gap">${r.multi.map(m => btn('multi', m, m.split('/').join(' / '), multi && m === S.cls.map(c => c.c === 'Specialist' ? 'Illusionist' : c.c).join('/') ? 'on' : '')).join('')}</div>` : ''}
+    ${S.race === 'Human' ? `<h2 class="sec">Switch to a second class</h2><p class="dim gap">Humans can stop in one class and start another. The first class needs 15 in its main scores, the second 17.</p><div style="max-width:320px" class="gap">${pick('Second class', 'second', S.dual ? S.cls[1]?.c : '', [['', 'None'], ...Object.keys(CLS).filter(c => c !== S.cls[0].c).map(c => [c, c])])}</div>` : ''}
+    ${has('Specialist') ? `<h2 class="sec">School of magic</h2><div class="cards">${Object.entries(SCHOOLS).map(([k, s]) => { const w = schoolWhy(k); return btn('sch', k, `<strong>${s[1]}</strong><span class="dim">Closed: ${[...s[5]].map(x => (k === 'C' && x === 'D' ? 'Greater ' : '') + SCHOOLS[x][0]).join(', ')}</span>${w.length ? `<span class="bad">${esc(w.join(', '))}</span>` : ''}`, `card ${S.sch === k ? 'on' : ''} ${w.length && !S.any ? 'no' : ''}`); }).join('')}</div>` : ''}
+    <div class="sec">${ck('any', 'Our DM allows anything: don’t check races, scores and limits', S.any)}</div>`; },
+  Level: () => { const con = conHp(score('con'), war()), dice = hpDice();
+    return `<h1>Level and hit points</h1><p class="dim gap">Set the level or type the XP. The other one follows.</p>${S.cls.map((c, i) => `<div class="li"><div><strong>${c.c === 'Specialist' ? SCHOOLS[S.sch][1] : c.c}</strong><p>${n0(need(c.c, c.l + 1) - c.xp)} XP to level ${c.l + 1}${cap(c.c) < 30 ? `. ${esc(S.race)} limit: ${cap(c.c)}` : ''}</p></div>${step2('lvl', i, c.l, c.l > 1, c.l < 30)}<label style="width:120px">XP<input id="f-xp.${i}" data-f="xp.${i}" type="number" min="0" value="${c.xp}"></label></div>`).join('')}
+    ${S.cls.length > 1 && !S.dual ? `<div style="max-width:320px" class="gap">${field('Total XP, split between the classes', 'total', S.cls.reduce((a, c) => a + c.xp, 0))}</div>` : ''}
+    ${S.dual && S.cls[1] && S.cls[1].l <= S.cls[0].l ? '<p class="gap dim">Until the second class passes the first, using the old class’s abilities costs you that adventure’s XP. New hit points start after that too.</p>' : ''}
+    <h2 class="sec">Hit points: ${hp()}</h2><div class="row gap">${[['avg', 'Average'], ['max', 'Highest'], ['roll', 'Rolled'], ['set', 'Type a total']].map(([k, t]) => btn('hpm', k, t, S.hp.mode === k ? 'on' : '')).join('')}</div>
+    ${S.hp.mode === 'set' ? `<div style="max-width:200px" class="gap">${field('Hit points', 'hp.set', S.hp.set)}</div>` : `${ck('hp.full', 'Full hit points at first level', S.hp.full)}<p class="dim">Constitution gives ${sg(con)} a level${S.cls.length > 1 && !S.dual ? `, then everything is divided by ${S.cls.length}` : ''}.</p>`}
+    ${S.hp.mode === 'roll' ? `<div class="gap">${btn('hproll', '', 'Roll all hit dice', 'go')}</div>${S.cls.map((c, i) => `<p class="gap">${c.c}, d${HD[CLS[c.c].g][0]}</p><div class="dice">${dice.filter(d => d[0] === i && !d[3]).map(([, l, d]) => S.hp.full && l === 1 ? '' : `<label>L${l}<input id="f-die.${i}.${l - 1}" data-f="die.${i}.${l - 1}" type="number" min="1" max="${d}" value="${S.hp.dice[i]?.[l - 1] || 1}"></label>`).join('')}</div>`).join('')}` : ''}`; },
+  Proficiencies: () => { const wl = wpSlots() - wpUsed(), nl = nwpSlots() - nwpUsed(), tl = tsPool() - S.ts.reduce((a, b) => a + b, 0), q = ui.q.toLowerCase(), show = NWP.filter(s => S.nwp[s.n] || ((ui.all || mine(s)) && s.n.toLowerCase().includes(q)));
+    return `<h1>Proficiencies</h1><h2 class="sec">Weapon proficiencies <span class="${wl < 0 ? 'bad' : 'good'}">${wl} left</span></h2><p class="dim gap">Without training you have ${sg(penalty())} to hit.${canSpec() ? ' Press a trained weapon again to specialize, and once more to remove it. Melee specialists get +1 to hit, +2 damage and more attacks.' : ''}</p><div class="row gap">${WEAPONS.filter(w => canUse(w.n) || S.wp[w.n]).map(w => btn('wp', w.n, w.n + (S.wp[w.n] === 2 ? ' ★ specialist' : ''), S.wp[w.n] ? 'on' : '', `aria-pressed="${!!S.wp[w.n]}"`)).join('')}</div>
+    ${sneak() ? `<div class="row sec"><h2>Thief skills <span class="${tl < 0 ? 'bad' : 'good'}">${tl} points left</span></h2><span class="sp"></span>${btn('spread', '', 'Spread for me')}</div>${armorFor(0) == null ? `<p class="bad gap">You can’t use these in ${esc(S.gear.a.toLowerCase())}.</p>` : ''}${TS.map((t, i) => { const r = tsRow(i); return r ? `<div class="li"><div><strong>${t}</strong><p>${r.base}% to start${S.ts[i] ? `, ${S.ts[i]} points` : ''}</p></div><b class="num" style="font-size:26px">${r.no ? '–' : r.v + '%'}</b>${step2('ts', i, '', S.ts[i] > 0, tl > 0 && S.ts[i] < tsCap() && !(r.v >= 95))}</div>` : ''; }).join('')}` : ''}
+    ${has('Ranger') ? `<p class="gap">${rangerSkill() ? `Ranger stealth in the wild: hide ${rangerSkill()[0]}%, move silently ${rangerSkill()[1]}%. Half that elsewhere.` : 'No ranger stealth in this armor.'}</p>` : ''}
+    <h2 class="sec">Nonweapon proficiencies <span class="${nl < 0 ? 'bad' : 'good'}">${nl} left</span></h2><p class="dim gap">Includes ${LANG(score('int'))} for Intelligence. Roll the number or less on a d20 to succeed.</p><div class="row gap"><input id="f-q" data-f="q" value="${esc(ui.q)}" placeholder="Find a proficiency" aria-label="Find a proficiency" style="max-width:260px">${btn('all', '', 'Show all classes’', ui.all ? 'on' : '')}</div>
+    <div class="gap">${show.map(s => { const k = S.nwp[s.n] || 0, v = nwpScore(s), c = nwpCost(s); return `<div class="li"><div><strong>${esc(s.n)}</strong><p>${s.a ? AB.find(a => a[0] === s.a)[1] + (s.m ? ' ' + sg(s.m) : '') : 'No roll'}. ${c ? c + (c > 1 ? ' slots' : ' slot') : 'Free for rangers'}${mine(s) ? '' : ', outside your class'}</p></div><b class="num" style="font-size:24px">${v ?? ''}</b>${step2('nwp', s.n, k, k, k < 9)}</div>`; }).join('') || '<p class="dim">Nothing by that name.</p>'}</div>`; },
+  Gear: () => { const l = load(), g = S.gear, big = race().cost || 1;
+    return `<h1>Gear</h1><div class="row gap"><h2 class="${left() < 0 ? 'bad' : 'good'}">${left() < 0 ? '−' + money(-left()) : money(left())} left</h2><span class="sp"></span><label style="width:130px">Starting gold<input id="f-gold" data-f="gold" type="number" min="0" value="${S.gold}"></label>${btn('gold', '', 'Roll gold', '', 'style="align-self:end"')}</div>${ck('pay', 'Take the price of gear out of the gold', S.pay)}
+    <h2 class="sec">Armor class ${ac()}</h2><div class="form">${pick('Armor', 'gear.a', g.a, ARMOR.map(a => [a[0], `${a[0]}${a[0] === 'No armor' ? '' : ` (${a[1]}), ${a[0] === 'Elven chain' ? 'can’t be bought' : money(a[2] * big)}`}${armorWhy(a[0]) ? ' ✕' : ''}`]))}${field('Armor magic +', 'gear.am', g.am)}${pick('Shield', 'gear.s', g.s, SHIELD.map(a => [a[0], a[0] + (a[1] ? `, ${money(a[2])}` : '')]))}${field('Shield magic +', 'gear.sm', g.sm)}${field('Rings and other AC +', 'gear.x', g.x)}</div>${armorWhy(g.a) ? `<p class="bad gap">${esc(g.a)}: ${armorWhy(g.a)}.</p>` : ''}
+    <h2 class="sec" style="margin-bottom:10px">Weapons</h2>${S.weps.map((w, i) => { const k = strike(w), x = weapon(w.n); return `<div class="li"><div><strong>${esc(k.n)}</strong>${k.p ? '' : ' <span class="tag bad">Not trained</span>'}<p>${sg(k.hit)} to hit, ${x.d}${k.dmg ? sg(k.dmg) : ''} damage (${x.dl}${k.dmg ? sg(k.dmg) : ''} to large), speed ${Math.max(0, x.spd - Math.max(0, w.m))}, ${attacks(w)}</p></div><label style="width:66px">Magic<input id="f-wm.${i}" data-f="wm.${i}" type="number" value="${w.m}"></label>${btn('unwep', i, '×', 'sq plain', `aria-label="Remove ${esc(w.n)}"`)}</div>`; }).join('')}
+    <div class="gap" style="max-width:420px">${pick('Add a weapon', 'addw', '', [['', 'Choose'], ...WEAPONS.filter(w => canUse(w.n)).sort((a, b) => !!S.wp[b.n] - !!S.wp[a.n]).map(w => [w.n, `${w.n}, ${w.d}, ${w.cost ? money(w.cost) : 'free'}${S.wp[w.n] ? ', trained' : ''}`])])}</div>
+    <h2 class="sec">Bag</h2><p class="gap ${l.i > 2 ? 'bad' : 'dim'}">${n0(l.w)} pounds with armor and weapons: ${l.n.toLowerCase()}, movement ${l.mv}. Up to ${l.free} pounds is no burden.</p>${S.bag.map((i, n) => `<div class="li"><div><strong>${esc(i.n)}</strong><p>${gearOf(i.n) ? money(itemCost(i)) : 'Your own item'}</p></div>${step2('bag', n, i.q, 1, 1)}</div>`).join('')}
+    <div class="form">${pick('Add gear', 'addg', '', [['', 'Choose'], ...GEAR.map(g2 => [g2[0], `${g2[0]}, ${money(g2[1])}`])])}<label>Or type your own<input id="f-own" data-f="own" value="" placeholder="Then press Enter"></label></div>`; },
+  Spells: () => { const sl = slots(), bs = ['W', 'P'].filter(b => sl[b]?.length); if (!bs.length) return `<h1>Spells</h1><p class="gap">${esc(clsText())} has no spells${S.cls.some(c => SLOT[CLS[c.c].x]) ? ' yet at this level, or the score for it is too low' : ''}. Go on to the last step.</p>`;
+    return `<div class="row"><h1>Spells</h1><span class="sp"></span>${btn('fill', '', 'Choose for me', 'go')}</div>${bs.map(b => { const wiz = b === 'W', max = sl[b].length, lv = Math.min(ui.lv[b], max), L = LEARN[Math.min(19, score('int'))], rows = SPELLS.filter(s => s.c === b && s.l === lv && (S.mem[b][s.n] || S.book.includes(s.n) && wiz || allowed(s))), left2 = sl[b][lv - 1] - memAt(b, lv);
+      return `<h2 class="sec">${wiz ? 'Wizard' : 'Priest'} spells</h2><div class="row gap">${sl[b].map((k, i) => btn('sl', `${b}|${i + 1}`, `Level ${i + 1} <span class="dim">${memAt(b, i + 1)}/${k}</span>`, i + 1 === lv ? 'on' : '')).join('')}</div><p class="gap" style="margin-bottom:10px"><b class="${left2 < 0 ? 'bad' : 'good'}">${left2} left</b> <span class="dim">to memorize at level ${lv}. ${wiz ? `Tick the spells in your spellbook, then memorize from those. Chance to learn a new spell: ${L[1]}%${has('Specialist') ? `, 15 more for ${SCHOOLS[S.sch][0].toLowerCase()} and 15 less for the rest` : ''}. At most ${L[2] === 99 ? 'any number' : L[2]} per level in the book.` : 'Priests may pick any spell of their spheres each day.'}</span></p>
+      ${rows.map(s => { const m = S.mem[b][s.n] || 0, inB = S.book.includes(s.n); return `<div class="li">${wiz ? `<input type="checkbox" id="f-book.${esc(s.n)}" data-f="book.${esc(s.n)}" ${inB ? 'checked' : ''} aria-label="${esc(s.n)} in spellbook">` : ''}<div><strong>${esc(s.n)}</strong><p>${esc(s.d)}</p><p>${s.s.length > 5 ? 'All schools' : [...s.s].map(x => wiz ? SCHOOLS[x][0] : SPH[x]).join(', ')}. Casting time ${s.ct >= 99 ? 'over a round' : s.ct}</p></div>${wiz && !inB ? '' : step2('mem', `${b}|${s.n}`, m, m, left2 > 0)}</div>`; }).join('')}`; }).join('')}`; },
+  Finish: () => { const c = checks(); return `<h1>${esc(S.name || 'Finish')}</h1><div class="form"><label>Name<input id="f-name" data-f="name" value="${esc(S.name)}" maxlength="70"></label>${pick('Alignment', 'align', S.align, ALIGN.map(a => [a, a]))}<div style="align-self:end">${btn('name', '', 'Suggest a name')}</div></div>
+    ${c.length ? `<div class="warn"><h3>Worth a look</h3>${c.map(x => btn('go', x.s, `${esc(x.t)}`)).join('')}</div>` : '<p class="good gap">Everything adds up.</p>'}
+    <h2 class="sec">Take it to the Grimoire</h2>${ck('put', 'Add race, proficiencies and thief skills to the bag as notes', S.put)}<div class="row gap">${btn('save', '', 'Save character file', 'go big')}${btn('copy', '', 'Copy as text')}</div>
+    <p class="gap" style="max-width:62ch">Send the file to your DM. In the Spelljammer Grimoire they open Party and press “Import a character”. The same file opens here again with “Open a file”.</p>
+    <p class="gap dim" style="max-width:62ch">A character with the same name is replaced by the file, including HP, XP, gold and bag. So once play has begun, level up inside the Grimoire.</p>
+    <label class="sec">Your own notes (kept here, not sent to the Grimoire sheet)<textarea id="f-notes" data-f="notes">${esc(S.notes)}</textarea></label>`; }
+};
+function sheet() {
+  const sv = saves(), [r, c] = traits(), t = turn(), l = load(), sl = slots();
+  return `<h2>${esc(S.name || 'Unnamed')}</h2><p class="dim">${esc(S.race)} ${esc(clsText())}</p><div class="stats"><div><span class="num">${hp()}</span>HP</div><div><span class="num">${ac()}</span>AC</div><div><span class="num">${th()}</span>THAC0</div><div><span class="num">${l.mv}</span>Move</div></div>
+  <div class="stats" style="grid-template-columns:repeat(6,1fr)">${AB.map(([k]) => `<div><span class="num" style="font-size:22px">${score(k)}</span>${k[0].toUpperCase() + k.slice(1)}</div>`).join('')}</div>
+  <h3 class="gap">Saving throws</h3>${SVN.map(([k, n]) => `<div class="sv"><span>${n}</span><b>${sv[k]}</b></div>`).join('')}
+  <h3 class="gap">Weapons</h3>${S.weps.map(w => { const k = strike(w); return `<div class="sv"><span>${esc(k.n)}</span><b>${sg(k.hit)}, ${weapon(w.n).d}${k.dmg ? sg(k.dmg) : ''}</b></div>`; }).join('') || '<p class="dim">None yet</p>'}
+  ${Object.entries(sl).filter(x => x[1].length).map(([b, a]) => `<h3 class="gap">${b === 'W' ? 'Wizard' : 'Priest'} spells a day</h3><p>${a.map((n, i) => `${n} of level ${i + 1}`).join(', ')}</p>`).join('')}
+  ${t ? `<h3 class="gap">Turn undead (d20)</h3>${t.map(([n, v]) => `<div class="sv"><span>${n}</span><b>${v === 'T' ? 'Turned' : v === 'D' ? 'Destroyed' : v}</b></div>`).join('')}` : ''}
+  <h3 class="gap">Abilities</h3><ul>${[...c, ...r].map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+}
+const KEY = 'grimoire-builder'; let inFrame = null;
+function keep() { const i = list.findIndex(x => x.id === S.id); if (i < 0) list.unshift(JSON.parse(JSON.stringify(S))); else list[i] = JSON.parse(JSON.stringify(S)); try { localStorage.setItem(KEY, JSON.stringify({ cur: S.id, list: list.slice(0, 40) })); } catch { /* private window */ } }
+let sayT; function say(t) { $('#say').textContent = t; clearTimeout(sayT); sayT = setTimeout(() => { $('#say').textContent = ''; }, 4500); }
+function draw() {
+  keep(); const id = document.activeElement?.id, c = checks(), i = STEPS.indexOf(step);
+  $('#head').innerHTML = `<b>Grimoire character builder</b>${btn('list', '', `My characters (${list.length})`, ui.list ? 'on' : '')}${btn('new', '', 'New')}${btn('open', '', 'Open a file')}`;
+  const nx = $('#nav').scrollLeft; $('#nav').innerHTML = STEPS.map(s => btn('go', s, s + (c.some(x => x.s === s) ? '<i title="Something to check"></i>' : ''), !ui.list && s === step ? 'on' : '', s === step ? 'aria-current="step"' : '')).join(''); $('#nav').scrollLeft = nx;
+  $('#main').innerHTML = ui.list ? `<h1>My characters</h1><p class="dim gap">Kept in this browser only. Save files for anything you want to keep.</p>${list.map(x => { const cur = S; S = x; const t = `${x.race} ${clsText()}`; S = cur; return `<div class="li"><div><strong>${esc(x.name || 'Unnamed')}</strong><p>${esc(t)}</p></div>${btn('load', x.id, 'Open', x.id === S.id ? 'go' : '')}${btn('dup', x.id, 'Copy')}${btn('del', x.id, ui.sure === x.id ? 'Really delete?' : '×', ui.sure === x.id ? '' : 'sq plain', 'aria-label="Delete"')}</div>`; }).join('')}` : view[step]() + (i < STEPS.length - 1 ? `<div class="next sec">${btn('go', STEPS[i + 1], `Next: ${STEPS[i + 1].toLowerCase()}`, 'go big')}</div>` : '');
+  $('#side').innerHTML = sheet(); $('#side').classList.toggle('show', ui.sheet); $('#main').hidden = ui.sheet && innerWidth <= 900;
+  $('#foot').innerHTML = `<span><b class="num">${hp()}</b>HP</span><span><b class="num">${ac()}</b>AC</span><span><b class="num">${th()}</b>THAC0</span>${btn('sheet', '', ui.sheet ? 'Back' : 'Sheet', ui.sheet ? 'on' : '')}${i < STEPS.length - 1 ? `<button data-a="go" data-v="${STEPS[i + 1]}" class="go" style="margin-left:0">Next</button>` : ''}`;
+  if (id) document.getElementById(id)?.focus({ preventScroll: true });
+}
+const fixClass = () => { S.hp.dice = []; if (S.hp.mode === 'roll') rollDice(); if (!sneak()) S.ts = S.ts.map(() => 0); const sl = slots(); if (!sl.W) { S.mem.W = {}; S.book = []; } if (!sl.P) S.mem.P = {}; for (const n in S.wp) if (S.wp[n] === 2 && !canSpec()) S.wp[n] = 1; if (has('Ranger')) S.nwp.Tracking ||= 1; };
+const setClasses = names => { const l = S.cls[0].l; S.dual = false; S.cls = names.map(c => ({ c, l, xp: need(c, l) })); if (has('Specialist') && schoolWhy(S.sch).length) S.sch = Object.keys(SCHOOLS).find(k => !schoolWhy(k).length) || S.sch; fixClass(); };
+async function saveFile() {
+  const text = JSON.stringify(fileOf(), null, 1), name = `${(S.name || 'character').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'character'}.grimoire-character.json`;
+  if (window.claude?.use) { const d = await window.claude.use('downloads').catch(() => null); if (!d) return say('This view can’t save files. Use Copy as text instead.'); try { await d.save({ filename: name, data: text }); say('Saved. Send the file to your DM.'); } catch { say('The file wasn’t saved.'); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); say('Saved. Send the file to your DM.');
+}
+const two = v => { const i = v.lastIndexOf('|'); return [v.slice(0, i), +v.slice(i + 1)]; };
+const act = {
+  go: v => { step = v; ui.list = ui.sheet = false; ui.pick = ''; scrollTo(0, 0); }, sheet: () => { ui.sheet = !ui.sheet; scrollTo(0, 0); }, list: () => { ui.list = !ui.list; ui.sheet = false; ui.sure = ''; }, open: () => $('#file').click(),
+  new: () => { keep(); S = blank(); step = 'Scores'; ui.list = ui.sheet = false; }, load: v => { S = tidy(list.find(x => x.id === v)); ui.list = false; step = 'Finish'; }, dup: v => { S = tidy(list.find(x => x.id === v)); S.id = uid('b'); S.name += ' (copy)'; ui.list = false; }, del: v => { if (ui.sure !== v) { ui.sure = v; return; } list = list.filter(x => x.id !== v); ui.sure = ''; if (S.id === v) S = list[0] ? tidy(list[0]) : blank(); },
+  roll: v => { for (const [k] of AB) S.ab[k] = v === '4' ? roll4() : roll3(); S.pct = die(100); }, best: () => { S.ab = arrange(Object.values(S.ab), S.cls[0].c); }, swap: k => { if (!ui.pick) ui.pick = k; else { [S.ab[k], S.ab[ui.pick]] = [S.ab[ui.pick], S.ab[k]]; ui.pick = ''; } }, pct: () => { S.pct = die(100); }, quick: c => { quick(c, S.cls[0].l); step = 'Finish'; scrollTo(0, 0); say('A complete character. Change anything you like.'); },
+  race: v => { S.race = v; const m = S.cls.map(c => c.c === 'Specialist' && S.sch === 'I' ? 'Illusionist' : c.c).join('/'); if (S.dual ? v !== 'Human' : S.cls.length > 1 && !race().multi.includes(m) && !S.any) setClasses([S.cls[0].c]); else fixClass(); }, cls: v => setClasses([v]), multi: v => { const n = v.split('/').map(c => { if (c === 'Illusionist') { S.sch = 'I'; return 'Specialist'; } return c; }); setClasses(n); if (v.includes('Illusionist')) S.sch = 'I'; }, sch: v => { S.sch = v; },
+  lvl: v => { const [i, d] = two(v), c = S.cls[i]; c.l = lim(c.l + d, 1, 30); c.xp = need(c.c, c.l); more(); }, hpm: v => { if (v === 'set') S.hp.set = hp(); S.hp.mode = v; if (v === 'roll') more(); }, hproll: () => rollDice(),
+  wp: v => { const k = S.wp[v] || 0; if (!k) S.wp[v] = 1; else if (k === 1 && canSpec()) S.wp[v] = 2; else delete S.wp[v]; }, nwp: v => { const [n, d] = two(v), k = (S.nwp[n] || 0) + d; if (k > 0) S.nwp[n] = k; else delete S.nwp[n]; }, all: () => { ui.all = !ui.all; }, ts: v => { const [i, d] = two(v), l = tsPool() - S.ts.reduce((a, b) => a + b, 0); S.ts[i] = lim(S.ts[i] + (d > 0 ? Math.min(5, l) : -5), 0, tsCap()); }, spread: () => spread(),
+  gold: () => { S.gold = startGold(); }, unwep: v => { S.weps.splice(+v, 1); }, bag: v => { const [i, d] = two(v); if ((S.bag[i].q += d) < 1) S.bag.splice(i, 1); }, sl: v => { const [b, l] = two(v); ui.lv[b] = l; }, mem: v => { const [x, d] = two(v), b = x[0], n = x.slice(2), k = (S.mem[b][n] || 0) + d; if (k > 0) S.mem[b][n] = k; else delete S.mem[b][n]; }, fill: () => { S.book = []; fillSpells(); },
+  name: () => { S.name = any(NAMES[0]) + ' ' + any(NAMES[1]); }, save: () => { saveFile(); }, copy: () => { navigator.clipboard.writeText(JSON.stringify(fileOf(), null, 1)).then(() => say('Copied. Paste it into a text file whose name ends in .json.'), () => say('Copying was blocked here.')); }
+};
+function more() { if (S.hp.mode === 'roll') S.cls.forEach((c, i) => { const [d, last] = HD[CLS[c.c].g]; S.hp.dice[i] ||= []; while (S.hp.dice[i].length < Math.min(c.l, last)) S.hp.dice[i].push(die(d)); }); }
+function change(e) {
+  const f = e.dataset.f, v = e.type === 'checkbox' ? e.checked : e.value, [a, ...r] = f.split('.'), b = r.join('.');
+  if (a === 'ab') S.ab[b] = lim(v, 1, 25, 10); else if (a === 'pct') S.pct = lim(v, 1, 100, 1); else if (['any', 'pay', 'put'].includes(a)) S[a] = v; else if (['name', 'align', 'notes'].includes(a)) S[a] = v;
+  else if (a === 'second') { S.cls.length = 1; S.dual = !!v; if (v) { S.cls.push({ c: v, l: 1, xp: 0 }); if (v === 'Specialist' && schoolWhy(S.sch).length) S.sch = Object.keys(SCHOOLS).find(k => !schoolWhy(k).length) || S.sch; } fixClass(); }
+  else if (a === 'xp') { const c = S.cls[b]; c.xp = lim(v, 0, 1e9, 0); c.l = levelAt(c.c, c.xp); more(); } else if (a === 'total') { const n = Math.floor(lim(v, 0, 1e9, 0) / S.cls.length); for (const c of S.cls) { c.xp = n; c.l = levelAt(c.c, n); } more(); }
+  else if (a === 'hp') { if (b === 'full') S.hp.full = v; else S.hp.set = lim(v, 1, 999, 1); } else if (a === 'die') { (S.hp.dice[r[0]] ||= [])[r[1]] = lim(v, 1, HD[CLS[S.cls[r[0]].c].g][0], 1); } else if (a === 'q') ui.q = v; else if (a === 'gold') S.gold = Math.max(0, Number(v) || 0);
+  else if (a === 'gear') S.gear[b] = b === 'a' || b === 's' ? v : lim(v, -9, 20, 0); else if (a === 'wm') S.weps[b].m = lim(v, -5, 9, 0); else if (a === 'addw') { if (v && S.weps.length < 12) S.weps.push({ n: v, m: 0 }); } else if (a === 'addg' || a === 'own') { const n = String(v).trim().slice(0, 70); if (n) { const x = S.bag.find(i => i.n === n); if (x) x.q++; else S.bag.push({ n, q: 1 }); } }
+  else if (a === 'book') { if (v) S.book.push(b); else { S.book = S.book.filter(n => n !== b); delete S.mem.W[b]; } } draw();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a !== 'del') ui.sure = ''; act[b.dataset.a](b.dataset.v); draw(); });
+document.addEventListener('change', e => { if (e.target.dataset?.f) change(e.target); });
+document.addEventListener('input', e => { if (e.target.dataset?.f === 'q') { const p = e.target.selectionStart; change(e.target); $('#f-q').setSelectionRange(p, p); } });
+$('#file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!d?.builder) { say(d?.app === 'grimoire-character' ? 'That file was saved from the Grimoire, not from this builder, so it can’t be edited here.' : 'This isn’t a file from the builder.'); return; } S = tidy(d.builder); ui.list = ui.sheet = false; step = 'Finish'; draw(); say(`${S.name || 'Character'} is open.`); } catch { say('This file can’t be read.'); }
+});
+function start(d) {
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s?.list)) { list = s.list.map(tidy); const c = list.find(x => x.id === s.cur); if (c) S = tidy(c); } } catch { /* nothing kept */ }
+  if (d?.S) { S = tidy(d.S); if (STEPS.includes(d.step)) step = d.step; } else if (!list.length) { quick('Fighter'); }
+  draw();
+}
+window.claude?.hot?.snapshot?.(() => ({ S, step }));
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+
+}
+</script>
+</body>
+</html>
