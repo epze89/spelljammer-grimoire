@@ -1,10 +1,10 @@
 {
   "name": "Spelljammer Grimoire",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "manifest_version": 1,
   "author": "AD&D 2e GM",
-  "icon": "/spelljammer-grimoire/icon-mark.svg",
+  "icon": "/spelljammer-grimoire/icon-ship.svg",
   "description": "Run AD&D 2e fights, rewards and Spelljammer ships, with a screen for every player",
   "background_url": "/spelljammer-grimoire/index.html?bg=1",
-  "action": { "title": "Spelljammer Grimoire", "icon": "/spelljammer-grimoire/icon-mark.svg", "popover": "/spelljammer-grimoire/index.html", "width": 760, "height": 780 }
+  "action": { "title": "Spelljammer Grimoire", "icon": "/spelljammer-grimoire/icon-ship.svg", "popover": "/spelljammer-grimoire/index.html", "width": 760, "height": 780 }
 }
