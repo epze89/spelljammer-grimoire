@@ -3,7 +3,7 @@ import * as R from './rules.js';
 import * as G from './game.js';
 import { net, BG, ls, commit, freeSpace, download, lastFile, replaceWith, copies, importRoom, unlock, startOver, bringBack, changeKey, handOver, ask, showToken, pickToken, lookAt, toggleFull, isFull, setSize, health, dmKey, start } from './net.js';
 
-export const RELEASE = '1.5'; // shown at the top of every screen; keep manifest.json the same
+export const RELEASE = '1.5.1'; // shown at the top of every screen; keep manifest.json the same
 const $ = s => document.querySelector(s), S = () => G.S, U = G.U;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const n0 = n => Number(n).toLocaleString('en-US');
