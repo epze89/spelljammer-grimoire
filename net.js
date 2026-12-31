@@ -312,7 +312,7 @@ export async function start(h) {
   });
 }
 function menu() {
-  OBR.contextMenu.create({ id: APP + 'add', icons: [{ icon: location.origin + location.pathname.replace(/[^/]*$/, '') + 'icon.svg', label: 'Add to Grimoire', filter: { roles: ['GM'], every: [{ key: 'layer', value: 'CHARACTER' }] } }],
+  OBR.contextMenu.create({ id: APP + 'add', icons: [{ icon: location.origin + location.pathname.replace(/[^/]*$/, '') + 'icon-mark.svg', label: 'Add to Grimoire', filter: { roles: ['GM'], every: [{ key: 'layer', value: 'CHARACTER' }] } }],
     onClick(c) { ls.set('add', { t: Date.now(), l: c.items.map(i => ({ token: i.id, name: String(i.text?.plainText || i.name || 'Monster').split('\n')[0].slice(0, 60), img: i.image?.url || '', hidden: !i.visible })) }); if (!BG) takeAdd(); post({ k: 'add' }); if (!FULL) try { OBR.action.open(); } catch { /* fine */ } } });
 }
 function takeAdd() { const a = ls.get('add'); if (!a || !net.gm) return; ls.del('add'); if (Date.now() - a.t < 15000) hooks.tokens?.(a.l); }
