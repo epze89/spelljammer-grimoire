@@ -235,7 +235,7 @@ async function paint() {
   painting = false; if (repaint) { repaint = false; paintSoon(); }
 }
 function draw(t, b, x, y, w, h, sig) {
-  const bar = h / 6, r = w / 3.4, top = y + h - bar * 1.15, out = [], INK = '#0f2830';
+  const bar = h / 6, r = w / 3.4, top = y + h - bar * 1.15, out = [], INK = '#0b1233';
   const fin = (i, z) => i.attachedTo(t.id).layer(t.layer).locked(true).disableHit(true).disableAttachmentBehavior(['ROTATION']).visible(true).zIndex(t.zIndex + z).name('Grimoire badge').metadata({ [BADGE]: { t: t.id, sig } }).build();
   const box = (bx, by, bw, bh, c, o, z) => out.push(fin(B.buildShape().shapeType('RECTANGLE').width(bw).height(bh).fillColor(c).fillOpacity(o).strokeWidth(0).strokeOpacity(0).position({ x: bx, y: by }), z));
   const text = (s, bx, by, bw, bh, c) => s && out.push(fin(B.buildText().textType('PLAIN').width(bw).height(bh).position({ x: bx, y: by }).plainText(s).textAlign('CENTER').textAlignVertical('MIDDLE').fontWeight(700).fillColor(c).strokeColor(INK).strokeWidth(2).fontSize(bh * .78).lineHeight(1), 4));
